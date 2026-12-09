@@ -21,8 +21,8 @@ export const LogoMark = ({ className, uniColor }: { className?: string; uniColor
           x2="90"
           y2="220"
           gradientUnits="userSpaceOnUse">
-          <stop stopColor="#9B99FE" />
-          <stop offset="1" stopColor="#2BC8B7" />
+          <stop stopColor="#7DD3FC" />
+          <stop offset="1" stopColor="#0284C7" />
         </linearGradient>
       </defs>
     </svg>
@@ -33,7 +33,7 @@ export const Logo = ({ className, uniColor }: { className?: string; uniColor?: b
   return (
     <span className={cn("flex items-center gap-2 text-foreground", className)}>
       <LogoMark uniColor={uniColor} />
-      <span className="text-base font-semibold tracking-tight">DuHoc24</span>
+      <span className="text-base font-semibold tracking-tight">DuHocVui</span>
     </span>
   );
 };

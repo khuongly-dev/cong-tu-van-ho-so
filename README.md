@@ -1,4 +1,4 @@
-# DuHoc24 - Website mẫu "Cổng Tiếp Nhận Hồ Sơ Du Học"
+# DuHocVui - Website mẫu "Cổng Tiếp Nhận Hồ Sơ Du Học"
 
 Repo mẫu dùng cho khoá lập trình 6 tuần. Bản này (Tuần 1) chỉ dựng UI, toàn bộ dữ liệu là **mock data viết cứng** trong [`lib/mock-data.ts`](lib/mock-data.ts),
 chưa nối API hay database thật.
