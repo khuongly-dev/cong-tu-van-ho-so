@@ -13,36 +13,56 @@ interface Message {
 
 const quickQuestions = qna.map((item) => item.question);
 
-const initialMessages: Message[] = [
-  { from: "bot", text: "Chào bạn! Mình là trợ lý ảo của DuHocVui, bạn cần hỗ trợ gì về hồ sơ du học?" },
-];
+// Lời chào chỉ hiển thị trên giao diện, không lưu vào database.
+const greeting: Message = {
+  from: "bot",
+  text: "Chào bạn! Mình là trợ lý ảo của DuHocVui, bạn cần hỗ trợ gì về hồ sơ du học?",
+};
 
 export function ChatWidget() {
   const [open, setOpen] = React.useState(false);
-  const [messages, setMessages] = React.useState<Message[]>(initialMessages);
+  // Lịch sử lấy từ server (Supabase) mỗi lần tải trang, không lưu trong trình duyệt.
+  const [messages, setMessages] = React.useState<Message[]>([]);
+  const [historyStatus, setHistoryStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [input, setInput] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const bottomRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
+    let cancelled = false;
+    fetch("/api/chat", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((data: { messages: Message[] }) => {
+        if (cancelled) return;
+        // Ghép phía trước những tin vừa gửi trong lúc đang tải (nếu có).
+        setMessages((prev) => [...data.messages, ...prev]);
+        setHistoryStatus("ready");
+      })
+      .catch(() => !cancelled && setHistoryStatus("error"));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (open) bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [open, messages, loading]);
 
   async function sendMessage(text: string) {
     const question = text.trim();
     if (!question || loading) return;
 
-    const history: Message[] = [...messages, { from: "user", text: question }];
-    setMessages(history);
+    setMessages((prev) => [...prev, { from: "user", text: question }]);
     setInput("");
     setLoading(true);
 
+    // Chỉ gửi câu hỏi mới: server tự lấy lịch sử từ database và lưu cả câu hỏi lẫn câu trả lời.
     let reply: string;
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history }),
+        body: JSON.stringify({ message: question }),
       });
       const data = await res.json();
       reply = data.reply ?? data.error ?? "Có lỗi xảy ra, bạn thử lại nhé.";
@@ -73,7 +93,15 @@ export function ChatWidget() {
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto p-4">
-            {messages.map((m, i) => (
+            {historyStatus === "loading" && (
+              <p className="text-center text-xs text-muted-foreground">Đang tải cuộc trò chuyện...</p>
+            )}
+            {historyStatus === "error" && (
+              <p className="text-center text-xs text-muted-foreground">
+                Không tải được cuộc trò chuyện trước đó.
+              </p>
+            )}
+            {[greeting, ...messages].map((m, i) => (
               <div
                 key={i}
                 className={cn("flex", m.from === "user" ? "justify-end" : "justify-start")}

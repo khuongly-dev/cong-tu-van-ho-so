@@ -1,4 +1,12 @@
 import { GoogleGenAI } from "@google/genai";
+import { cookies } from "next/headers";
+import {
+  addMessage,
+  createConversation,
+  getMessages,
+  isConversationId,
+  type StoredMessage,
+} from "@/lib/chat-store";
 import { fallbackAnswer, qna } from "@/lib/qna";
 
 // Chạy trên server: API key không bao giờ bị gửi xuống trình duyệt.
@@ -23,44 +31,87 @@ QUY TẮC BẮT BUỘC:
 BỘ QnA:
 ${qna.map((item, i) => `${i + 1}. Hỏi: ${item.question}\n   Đáp: ${item.answer}`).join("\n")}`;
 
-interface ChatMessage {
-  from: "user" | "bot";
-  text: string;
-}
+// Lịch sử chat nằm trên Supabase (xem lib/chat-store.ts), không nằm trong trình duyệt.
+// Trình duyệt chỉ giữ một cookie httpOnly chứa mã cuộc trò chuyện (JavaScript trên trang không đọc được),
+// nên khách tắt trình duyệt mở lại vẫn thấy cuộc trò chuyện cũ.
+const COOKIE = "duhocvui_chat";
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 ngày
 
-// Gửi cả cuộc trò chuyện từ đầu cho Gemini. Giới hạn chỉ để chặn dữ liệu bất thường,
-// một cuộc chat bình thường không bao giờ chạm tới.
+// Giới hạn chỉ để chặn dữ liệu bất thường, một cuộc chat bình thường không bao giờ chạm tới.
 const MAX_MESSAGES = 200;
 const MAX_CHARS = 1000;
 
+async function readConversationId() {
+  const value = (await cookies()).get(COOKIE)?.value;
+  return isConversationId(value) ? value : undefined;
+}
+
+// GET /api/chat: trả về lịch sử của cuộc trò chuyện gắn với cookie (rỗng nếu chưa có).
+export async function GET() {
+  const conversationId = await readConversationId();
+  if (!conversationId) return Response.json({ messages: [] });
+
+  try {
+    const messages = await getMessages(conversationId, MAX_MESSAGES);
+    return Response.json({ messages: messages ?? [] });
+  } catch (error) {
+    console.error("Supabase error:", error);
+    return Response.json({ error: "Không tải được lịch sử trò chuyện." }, { status: 500 });
+  }
+}
+
+// POST /api/chat { message }: lưu câu hỏi, gửi cả lịch sử từ DB cho Gemini, lưu câu trả lời.
 export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return Response.json({ error: "Server chưa cấu hình GEMINI_API_KEY." }, { status: 500 });
   }
 
-  let messages: ChatMessage[];
+  let question: string;
   try {
     const body = await request.json();
-    messages = body.messages;
-    if (!Array.isArray(messages) || messages.length === 0) throw new Error();
+    question = typeof body.message === "string" ? body.message.trim().slice(0, MAX_CHARS) : "";
+    if (!question) throw new Error();
   } catch {
     return Response.json({ error: "Dữ liệu gửi lên không hợp lệ." }, { status: 400 });
   }
 
-  // Giữ mạch hội thoại: lịch sử chat nằm trong state của khung chat (mất khi tải lại trang)
-  // và được gửi kèm mỗi lần hỏi. Gemini yêu cầu lượt đầu tiên phải là của người dùng, nên bỏ lời chào mở đầu của bot.
-  const recent = messages.slice(-MAX_MESSAGES);
-  const firstUser = recent.findIndex((m) => m.from === "user");
-  const contents = recent.slice(firstUser).map((m) => ({
-    role: m.from === "user" ? "user" : "model",
-    parts: [{ text: String(m.text).slice(0, MAX_CHARS) }],
-  }));
-
-  if (firstUser === -1 || contents.at(-1)?.role !== "user") {
-    return Response.json({ error: "Thiếu câu hỏi của người dùng." }, { status: 400 });
+  let conversationId = await readConversationId();
+  let history: StoredMessage[];
+  try {
+    const stored = conversationId ? await getMessages(conversationId, MAX_MESSAGES - 1) : null;
+    if (stored && conversationId) {
+      history = stored;
+    } else {
+      conversationId = await createConversation();
+      (await cookies()).set(COOKIE, conversationId, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/api/chat",
+        maxAge: COOKIE_MAX_AGE,
+      });
+      history = [];
+    }
+    // Lưu câu hỏi trước khi gọi Gemini để không mất câu hỏi nếu Gemini lỗi.
+    await addMessage(conversationId, { from: "user", text: question });
+  } catch (error) {
+    console.error("Supabase error:", error);
+    return Response.json({ error: "Không lưu được tin nhắn, bạn thử lại nhé." }, { status: 500 });
   }
 
+  // Gemini yêu cầu lượt đầu tiên là của người dùng, và các lượt liên tiếp cùng một người được gộp lại
+  // (xảy ra khi lần trước Gemini lỗi nên chỉ có câu hỏi được lưu).
+  const contents: { role: "user" | "model"; parts: { text: string }[] }[] = [];
+  for (const m of [...history, { from: "user" as const, text: question }]) {
+    const role = m.from === "user" ? "user" : "model";
+    const last = contents.at(-1);
+    if (!last && role === "model") continue;
+    if (last?.role === role) last.parts.push({ text: m.text });
+    else contents.push({ role, parts: [{ text: m.text }] });
+  }
+
+  let reply: string;
   try {
     const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
@@ -68,7 +119,7 @@ export async function POST(request: Request) {
       contents,
       config: { systemInstruction, temperature: 0.2 },
     });
-    return Response.json({ reply: response.text?.trim() || fallbackAnswer });
+    reply = response.text?.trim() || fallbackAnswer;
   } catch (error) {
     console.error("Gemini error:", error);
     return Response.json(
@@ -76,4 +127,12 @@ export async function POST(request: Request) {
       { status: 502 },
     );
   }
+
+  try {
+    await addMessage(conversationId, { from: "bot", text: reply });
+  } catch (error) {
+    // Vẫn trả lời khách; chỉ ghi log vì câu trả lời không lưu được.
+    console.error("Supabase error:", error);
+  }
+  return Response.json({ reply });
 }
