@@ -1,6 +1,5 @@
-import { Check, X } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/page-header";
-import { Button } from "@/components/ui/button";
+import { RequestActions } from "@/components/admin/request-actions";
 import { Card } from "@/components/ui/card";
 import { RequestStatusBadge } from "@/components/status-badge";
 import {
@@ -11,29 +10,38 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { admissionRequests, servicePackages } from "@/lib/mock-data";
+import { degreeLevels, formatVnd, servicePackages } from "@/lib/quote";
+import { listRequests } from "@/lib/request-store";
+import { formatDateTime } from "@/lib/utils";
 
-function formatVnd(value: number) {
-  return value.toLocaleString("vi-VN") + "₫";
-}
+const LIMIT = 200;
 
 function packageLabel(id: string) {
   return servicePackages.find((p) => p.id === id)?.name ?? id;
 }
 
-export default function AdminRequestsPage() {
+function degreeLabel(value: string) {
+  return degreeLevels.find((l) => l.value === value)?.label ?? value;
+}
+
+// Đọc trực tiếp từ Supabase trên server (lib/request-store.ts); trình duyệt chỉ nhận HTML đã render.
+export default async function AdminRequestsPage() {
+  const requests = await listRequests(LIMIT);
+  const waiting = requests.filter((r) => r.status === "cho_duyet").length;
+
   return (
     <>
       <AdminPageHeader
         title="Yêu cầu"
-        description="Danh sách yêu cầu báo giá gửi từ trang chủ, chờ đội ngũ duyệt."
+        description={`Yêu cầu báo giá gửi từ trang chủ, mới nhất ở trên (tối đa ${LIMIT}). Đang chờ duyệt: ${waiting}.`}
       />
 
       <Card>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Tên khách</TableHead>
+              <TableHead>Liên hệ</TableHead>
+              <TableHead>Quốc gia · Bậc học</TableHead>
               <TableHead>Gói dịch vụ</TableHead>
               <TableHead>Báo giá</TableHead>
               <TableHead>Trạng thái</TableHead>
@@ -42,24 +50,30 @@ export default function AdminRequestsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {admissionRequests.map((req) => (
+            {requests.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
+                  Chưa có yêu cầu báo giá nào.
+                </TableCell>
+              </TableRow>
+            )}
+            {requests.map((req) => (
               <TableRow key={req.id}>
-                <TableCell className="font-medium">{req.customerName}</TableCell>
+                <TableCell>
+                  <div className="font-medium">{req.email}</div>
+                  <div className="text-xs text-muted-foreground">{req.phone}</div>
+                </TableCell>
+                <TableCell>
+                  {req.country} · {degreeLabel(req.degreeLevel)}
+                </TableCell>
                 <TableCell>{packageLabel(req.package)}</TableCell>
                 <TableCell>{formatVnd(req.quote)}</TableCell>
                 <TableCell>
                   <RequestStatusBadge status={req.status} />
                 </TableCell>
-                <TableCell className="text-muted-foreground">{req.createdAt}</TableCell>
+                <TableCell className="text-muted-foreground">{formatDateTime(req.createdAt)}</TableCell>
                 <TableCell>
-                  <div className="flex justify-end gap-2">
-                    <Button size="icon-sm" variant="outline" aria-label="Duyệt">
-                      <Check className="size-3.5" />
-                    </Button>
-                    <Button size="icon-sm" variant="outline" aria-label="Từ chối">
-                      <X className="size-3.5" />
-                    </Button>
-                  </div>
+                  <RequestActions id={req.id} status={req.status} />
                 </TableCell>
               </TableRow>
             ))}

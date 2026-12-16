@@ -1,11 +1,11 @@
 // Toàn bộ dữ liệu trong file này là dữ liệu giả (mock), viết cứng để dựng UI.
 // Học viên sẽ thay thế bằng dữ liệu thật từ Supabase ở các tuần sau.
 
+
+// Quốc gia, bậc học, gói dịch vụ và bảng giá là dữ liệu thật, nằm ở lib/quote.ts.
+export { countries, servicePackages, type RequestStatus, type ServiceOption, type ServicePackage } from "@/lib/quote";
+
 export type DocStatus = "chua_nop" | "dang_xu_ly" | "hop_le" | "can_nop_lai";
-
-export type RequestStatus = "cho_duyet" | "da_duyet" | "tu_choi";
-
-export type ServicePackage = "co_ban" | "toan_dien";
 
 export interface School {
   id: string;
@@ -14,15 +14,6 @@ export interface School {
   minGpa: number;
   minIelts: number;
 }
-
-export const countries = [
-  "Mỹ",
-  "Anh",
-  "Úc",
-  "Canada",
-  "Hàn Quốc",
-  "Nhật Bản",
-] as const;
 
 export const schools: School[] = [
   {
@@ -59,94 +50,6 @@ export const schools: School[] = [
     country: "Hàn Quốc",
     minGpa: 8.5,
     minIelts: 7.0,
-  },
-];
-
-export interface ServiceOption {
-  id: ServicePackage;
-  name: string;
-  price: number;
-  description: string;
-  benefits: string[];
-}
-
-export const servicePackages: ServiceOption[] = [
-  {
-    id: "co_ban",
-    name: "Cơ bản",
-    price: 18_000_000,
-    description: "Phù hợp nếu hồ sơ của bạn đơn giản và đã chuẩn bị sẵn phần lớn giấy tờ.",
-    benefits: [
-      "Đối chiếu điểm chuẩn tự động",
-      "Kiểm tra hợp lệ giấy tờ (bảng điểm, IELTS, CMND/hộ chiếu)",
-      "Hỗ trợ qua email trong 24h",
-      "1 lần nộp lại hồ sơ miễn phí",
-    ],
-  },
-  {
-    id: "toan_dien",
-    name: "Toàn diện",
-    price: 45_000_000,
-    description: "Đồng hành trọn gói từ tư vấn trường đến nộp hồ sơ.",
-    benefits: [
-      "Toàn bộ quyền lợi gói Cơ bản",
-      "Tư vấn chọn trường 1:1 với chuyên viên",
-      "Rà soát hồ sơ không giới hạn số lần",
-      "Hỗ trợ ưu tiên qua điện thoại + email",
-      "Theo dõi tiến độ xét duyệt hằng tuần",
-    ],
-  },
-];
-
-export interface AdmissionRequest {
-  id: string;
-  customerName: string;
-  package: ServicePackage;
-  quote: number;
-  status: RequestStatus;
-  createdAt: string;
-}
-
-export const admissionRequests: AdmissionRequest[] = [
-  {
-    id: "req_2101",
-    customerName: "Trần Thị Bích",
-    package: "toan_dien",
-    quote: 45_000_000,
-    status: "cho_duyet",
-    createdAt: "2026-08-06 08:20",
-  },
-  {
-    id: "req_2100",
-    customerName: "Đỗ Ngọc Lan",
-    package: "toan_dien",
-    quote: 45_000_000,
-    status: "cho_duyet",
-    createdAt: "2026-08-05 09:12",
-  },
-  {
-    id: "req_2099",
-    customerName: "Lê Văn Hùng",
-    package: "co_ban",
-    quote: 18_000_000,
-    status: "da_duyet",
-    createdAt: "2026-08-04 14:30",
-  },
-  {
-    id: "req_2098",
-    customerName: "Phạm Thu Hà",
-    package: "toan_dien",
-    quote: 45_000_000,
-    status: "da_duyet",
-    createdAt: "2026-08-03 10:05",
-  },
-  {
-    id: "req_2097",
-    customerName: "Nguyễn Đức Anh",
-    package: "co_ban",
-    quote: 18_000_000,
-    status: "tu_choi",
-    createdAt: "2026-08-02 16:47",
   },
 ];
 
@@ -209,75 +112,6 @@ export const studentProfiles: StudentProfile[] = [
     docs: { transcript: "dang_xu_ly", ielts: "dang_xu_ly", identity: "dang_xu_ly" },
     matchedSchools: 0,
     totalSchools: 5,
-  },
-];
-
-export interface ChatMessage {
-  from: "bot" | "user";
-  text: string;
-  time: string;
-}
-
-export interface Conversation {
-  id: string;
-  channel: "Web";
-  messageCount: number;
-  startedAt: string;
-  messages: ChatMessage[];
-}
-
-export const conversations: Conversation[] = [
-  {
-    id: "conv_2081",
-    channel: "Web",
-    messageCount: 8,
-    startedAt: "2026-08-06 09:03",
-    messages: [
-      { from: "bot", text: "Chào bạn! Mình có thể giúp gì cho hồ sơ du học của bạn?", time: "09:03" },
-      { from: "user", text: "Gói Toàn diện có gì khác gói Cơ bản vậy ạ?", time: "09:04" },
-      { from: "bot", text: "Gói Toàn diện gồm tư vấn chọn trường 1:1, rà soát hồ sơ không giới hạn và hỗ trợ ưu tiên qua điện thoại.", time: "09:04" },
-    ],
-  },
-  {
-    id: "conv_2080",
-    channel: "Web",
-    messageCount: 4,
-    startedAt: "2026-08-05 20:15",
-    messages: [
-      { from: "bot", text: "Chào bạn! Mình có thể giúp gì cho hồ sơ du học của bạn?", time: "20:15" },
-      { from: "user", text: "Bao lâu thì có kết quả đối chiếu điểm chuẩn?", time: "20:16" },
-    ],
-  },
-  {
-    id: "conv_2079",
-    channel: "Web",
-    messageCount: 12,
-    startedAt: "2026-08-05 11:42",
-    messages: [
-      { from: "bot", text: "Chào bạn! Mình có thể giúp gì cho hồ sơ du học của bạn?", time: "11:42" },
-      { from: "user", text: "Em cần chuẩn bị giấy tờ gì để nộp hồ sơ?", time: "11:43" },
-      { from: "bot", text: "Bạn cần bảng điểm (PDF), ảnh chứng chỉ IELTS và ảnh CMND/CCCD hoặc hộ chiếu.", time: "11:43" },
-    ],
-  },
-  {
-    id: "conv_2078",
-    channel: "Web",
-    messageCount: 3,
-    startedAt: "2026-08-04 18:57",
-    messages: [
-      { from: "bot", text: "Chào bạn! Mình có thể giúp gì cho hồ sơ du học của bạn?", time: "18:57" },
-      { from: "user", text: "Chi phí dịch vụ là bao nhiêu?", time: "18:58" },
-    ],
-  },
-  {
-    id: "conv_2077",
-    channel: "Web",
-    messageCount: 6,
-    startedAt: "2026-08-03 13:21",
-    messages: [
-      { from: "bot", text: "Chào bạn! Mình có thể giúp gì cho hồ sơ du học của bạn?", time: "13:21" },
-      { from: "user", text: "Dịch vụ này gồm những gì ạ?", time: "13:22" },
-    ],
   },
 ];
 

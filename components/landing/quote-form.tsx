@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Check, Mail } from "lucide-react";
+import { Check, CircleAlert, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,13 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { countries, servicePackages, type ServicePackage } from "@/lib/mock-data";
-
-const degreeLevels = [
-  { value: "thpt", label: "THPT" },
-  { value: "dai_hoc", label: "Đại học" },
-  { value: "thac_si", label: "Thạc sĩ" },
-];
+import { submitQuote, type QuoteResult } from "@/app/actions/quote";
+import { countries, degreeLevels, formatVnd, servicePackages, type ServicePackage } from "@/lib/quote";
 
 const srOnlyStyle: React.CSSProperties = {
   position: "absolute",
@@ -35,23 +30,31 @@ const srOnlyStyle: React.CSSProperties = {
   border: 0,
 };
 
-function formatVnd(value: number) {
-  return value.toLocaleString("vi-VN") + "₫";
-}
-
 export function QuoteForm() {
   const [country, setCountry] = React.useState<string>("");
   const [degreeLevel, setDegreeLevel] = React.useState<string>("dai_hoc");
   const [selectedPackage, setSelectedPackage] = React.useState<ServicePackage>("co_ban");
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
-  const [submitted, setSubmitted] = React.useState(false);
-
-  const chosenPackage = servicePackages.find((p) => p.id === selectedPackage)!;
+  // Kết quả do server trả về: giá do server tính và yêu cầu đã được lưu vào database.
+  const [result, setResult] = React.useState<QuoteResult | null>(null);
+  const [pending, startTransition] = React.useTransition();
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitted(true);
+    if (!country) {
+      setResult({ ok: false, error: "Bạn vui lòng chọn quốc gia muốn du học." });
+      return;
+    }
+    startTransition(async () => {
+      try {
+        setResult(
+          await submitQuote({ country, degreeLevel, package: selectedPackage, email, phone }),
+        );
+      } catch {
+        setResult({ ok: false, error: "Không kết nối được tới máy chủ, bạn thử lại nhé." });
+      }
+    });
   }
 
   return (
@@ -176,20 +179,32 @@ export function QuoteForm() {
               </div>
             </div>
 
-            <Button type="submit" size="lg" className="w-full sm:w-auto">
-              Nhận báo giá
+            <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending}>
+              {pending ? "Đang gửi..." : "Nhận báo giá"}
             </Button>
 
-            {submitted && (
+            {result && !result.ok && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
+              >
+                <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                <span>{result.error}</span>
+              </div>
+            )}
+
+            {result?.ok && (
               <div className="space-y-3 rounded-xl border border-primary/20 bg-accent p-5">
-                <p className="text-sm text-muted-foreground">Mức giá dự kiến cho bạn</p>
+                <p className="text-sm text-muted-foreground">
+                  Mức giá dự kiến cho bạn (gói {result.packageName})
+                </p>
                 <p className="text-3xl font-semibold tracking-tight text-accent-foreground">
-                  {formatVnd(chosenPackage.price)}
+                  {formatVnd(result.quote)}
                 </p>
                 <div className="flex items-start gap-2 text-sm text-accent-foreground">
                   <Mail className="mt-0.5 size-4 shrink-0" />
                   <span>
-                    Báo giá đã được gửi qua email, đội ngũ sẽ liên hệ trong 24h.
+                    Yêu cầu của bạn đã được ghi nhận, đội ngũ sẽ liên hệ qua email hoặc điện thoại trong 24h.
                   </span>
                 </div>
               </div>

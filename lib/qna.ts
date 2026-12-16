@@ -2,6 +2,8 @@
 // Muốn chatbot biết thêm điều gì, chỉ cần thêm một cặp { question, answer } vào đây.
 // Chatbot sẽ KHÔNG trả lời những gì nằm ngoài danh sách này.
 
+import { formatVnd, servicePackages } from "@/lib/quote";
+
 export interface QnA {
   question: string;
   answer: string;
@@ -21,7 +23,9 @@ export const qna: QnA[] = [
   {
     question: "Chi phí dịch vụ là bao nhiêu?",
     answer:
-      "Gói Cơ bản 18.000.000₫, gói Toàn diện 45.000.000₫ nhé. Bạn kéo lên phần báo giá phía trên để xem chi tiết quyền lợi từng gói.",
+      // Giá lấy từ lib/quote.ts để chatbot luôn khớp với form báo giá.
+      servicePackages.map((p, i) => `${i ? "gói" : "Gói"} ${p.name} ${formatVnd(p.price)}`).join(", ") +
+      " nhé. Bạn kéo lên phần báo giá phía trên để xem chi tiết quyền lợi từng gói.",
   },
   {
     question: "Tôi cần chuẩn bị giấy tờ gì?",

@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import type { DocStatus, RequestStatus } from "@/lib/mock-data";
+import type { DocStatus } from "@/lib/mock-data";
+import type { RequestStatus } from "@/lib/quote";
 import { CheckCircle2, CircleDashed, Loader2, TriangleAlert } from "lucide-react";
 
 type Tone = "gray" | "yellow" | "green" | "red";

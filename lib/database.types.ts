@@ -64,14 +64,69 @@ export type Database = {
             foreignKeyName: "messages_conversation_id_fkey"
             columns: ["conversation_id"]
             isOneToOne: false
+            referencedRelation: "conversation_summaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
             referencedRelation: "conversations"
             referencedColumns: ["id"]
           },
         ]
       }
+      requests: {
+        Row: {
+          country: string
+          created_at: string
+          degree_level: string
+          email: string
+          id: string
+          package: string
+          phone: string
+          quote: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          country: string
+          created_at?: string
+          degree_level: string
+          email: string
+          id?: string
+          package: string
+          phone: string
+          quote: number
+          status?: string
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          degree_level?: string
+          email?: string
+          id?: string
+          package?: string
+          phone?: string
+          quote?: number
+          status?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      conversation_summaries: {
+        Row: {
+          channel: string | null
+          first_question: string | null
+          id: string | null
+          last_message_at: string | null
+          message_count: number | null
+          started_at: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       [_ in never]: never
