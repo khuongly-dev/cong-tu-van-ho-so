@@ -1,13 +1,61 @@
-import { FileText, IdCard, LogOut, Medal } from "lucide-react";
+import { Suspense } from "react";
+import { LogOut } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
-import { DocumentFeatures } from "@/components/portal/document-features";
+import { DocumentUpload } from "@/components/portal/document-upload";
 import { ExtractedInfo } from "@/components/portal/extracted-info";
+import { ProfileStatus } from "@/components/portal/profile-status";
+import {
+  ScholarshipSuggestions,
+  ScholarshipSuggestionsLoading,
+  ScholarshipSuggestionsPlaceholder,
+} from "@/components/portal/scholarship-suggestions";
 import { SchoolMatch } from "@/components/portal/school-match";
-import { currentStudent } from "@/lib/mock-data";
+import { checkProfile, docTypes, type DocumentSet } from "@/lib/documents";
+import { matchSchools } from "@/lib/school-match";
+import { listSchools } from "@/lib/school-store";
+import { getDocuments, readProfileId } from "@/lib/student-store";
 
-export default function PortalPage() {
-  const { documents, extracted, matches } = currentStudent;
+// Gemini đọc 1 file mất khoảng 10-30 giây, gợi ý học bổng khoảng 10-20 giây, cộng thời gian thử lại khi quá tải.
+// Giới hạn này áp dụng cho cả trang và Server Action upload chạy trên trang này.
+export const maxDuration = 120;
+
+export default async function PortalPage() {
+  // Hồ sơ gắn với cookie của trình duyệt (chưa có đăng nhập, xem lib/student-store.ts).
+  const profileId = await readProfileId();
+  const [docs, schools] = await Promise.all([
+    profileId ? getDocuments(profileId) : Promise.resolve<DocumentSet>({}),
+    listSchools(),
+  ]);
+  const check = checkProfile(docs);
+
+  // Chỉ đối chiếu điểm chuẩn khi hồ sơ đã đủ 3 giấy tờ và đều hợp lệ (phép so sánh số, xem lib/school-match.ts).
+  const gpa = docs.transcript?.data.gpa;
+  const ielts = docs.ielts?.data.overall;
+  const matches = check.complete && gpa != null && ielts != null ? matchSchools({ gpa, ielts }, schools) : null;
+
+  // Gợi ý học bổng (AI, function calling) chỉ chạy khi đã có kết quả đối chiếu và đạt ít nhất 1 trường.
+  const passedSchools = matches?.filter((m) => m.passed).map((m) => m.school) ?? [];
+  const bands = docs.ielts?.data;
+  const scholarshipInput =
+    profileId && matches && passedSchools.length > 0 && gpa != null && ielts != null && bands
+      ? {
+          gpa,
+          ielts: {
+            overall: ielts,
+            listening: bands.listening!,
+            reading: bands.reading!,
+            writing: bands.writing!,
+            speaking: bands.speaking!,
+          },
+          passedSchools,
+        }
+      : null;
+
+  const name =
+    (check.docs.identity.status === "hop_le" && docs.identity?.data.fullName) ||
+    docs.transcript?.data.fullName ||
+    "bạn";
 
   return (
     <>
@@ -16,7 +64,7 @@ export default function PortalPage() {
         <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-6">
           <div>
             <p className="text-sm text-muted-foreground">Xin chào,</p>
-            <h1 className="text-2xl font-medium tracking-tight">{currentStudent.name}</h1>
+            <h1 className="text-2xl font-medium tracking-tight">{name}</h1>
           </div>
           <Button variant="outline">
             <LogOut className="size-4" />
@@ -31,47 +79,33 @@ export default function PortalPage() {
           </p>
 
           <div className="mt-6">
-            <DocumentFeatures
-              items={[
-                {
-                  icon: FileText,
-                  title: "Bảng điểm (PDF)",
-                  accept: "Chấp nhận PDF",
-                  fileName: documents.transcript.fileName,
-                  status: documents.transcript.status,
-                },
-                {
-                  icon: Medal,
-                  title: "Ảnh chứng chỉ IELTS",
-                  accept: "Chấp nhận JPG, PNG",
-                  fileName: documents.ielts.fileName,
-                  status: documents.ielts.status,
-                },
-                {
-                  icon: IdCard,
-                  title: "Ảnh CMND/CCCD hoặc hộ chiếu",
-                  accept: "Chấp nhận JPG, PNG",
-                  fileName: documents.identity.fileName,
-                  status: documents.identity.status,
-                  reason: documents.identity.reason,
-                },
-              ]}
-            />
+            <DocumentUpload checks={docTypes.map((type) => check.docs[type])} />
           </div>
 
-          <Button size="lg" className="mt-6 w-full sm:w-auto">
-            Nộp hồ sơ
-          </Button>
+          <div className="mt-8">
+            <ProfileStatus check={check} />
+          </div>
         </section>
 
         <section className="mt-12 space-y-6">
-          <ExtractedInfo
-            fullName={extracted.fullName}
-            dateOfBirth={extracted.dateOfBirth}
-            gpa={extracted.gpa}
-            ielts={extracted.ielts}
+          <ExtractedInfo docs={docs} check={check} />
+          <SchoolMatch
+            matches={matches}
+            note="Kết quả đối chiếu sẽ hiện ngay khi hồ sơ đủ 3 giấy tờ và tất cả đều hợp lệ."
           />
-          <SchoolMatch matches={matches} />
+          {scholarshipInput && profileId ? (
+            <Suspense fallback={<ScholarshipSuggestionsLoading />}>
+              <ScholarshipSuggestions profileId={profileId} input={scholarshipInput} />
+            </Suspense>
+          ) : (
+            <ScholarshipSuggestionsPlaceholder
+              message={
+                matches
+                  ? "Bạn chưa đạt điểm chuẩn trường nào nên chưa có học bổng để gợi ý."
+                  : "Gợi ý học bổng sẽ hiện khi hồ sơ hợp lệ và bạn đạt điểm chuẩn ít nhất một trường."
+              }
+            />
+          )}
         </section>
       </main>
     </>

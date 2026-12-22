@@ -1,23 +1,32 @@
 import { Check, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatScore } from "@/lib/documents";
+import type { SchoolMatchResult } from "@/lib/school-match";
 import { cn } from "@/lib/utils";
-import type { School } from "@/lib/mock-data";
 
-export function SchoolMatch({ matches }: { matches: { school: School; passed: boolean }[] }) {
+// Kết quả đối chiếu điểm chuẩn (tính bằng code ở lib/school-match.ts).
+// Mỗi trường hiện điểm của học viên đặt cạnh điểm chuẩn từng tiêu chí, để học viên tự kiểm tra lại.
+// `matches` là null khi hồ sơ chưa đủ hoặc chưa hợp lệ; khi đó hiện `note`.
+export function SchoolMatch({ matches, note }: { matches: SchoolMatchResult[] | null; note?: string }) {
+  const passedCount = matches?.filter((m) => m.passed).length ?? 0;
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Đối chiếu điểm chuẩn</CardTitle>
         <p className="text-sm text-muted-foreground">
-          So sánh điểm học tập và IELTS của bạn với điểm chuẩn từng trường.
+          {matches
+            ? `Bạn đạt yêu cầu ${passedCount}/${matches.length} trường. Đạt khi cả điểm học tập và IELTS đều bằng hoặc cao hơn điểm chuẩn.`
+            : "So sánh điểm học tập và IELTS của bạn với điểm chuẩn từng trường."}
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
-        {matches.map(({ school, passed }) => (
+        {!matches && <p className="text-sm text-muted-foreground">{note}</p>}
+        {matches?.map(({ school, passed, criteria }) => (
           <div
             key={school.id}
             className={cn(
-              "flex items-center justify-between gap-4 rounded-xl border p-4",
+              "flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4",
               passed ? "border-green-200 bg-green-50" : "border-border bg-muted/30",
             )}
           >
@@ -32,13 +41,19 @@ export function SchoolMatch({ matches }: { matches: { school: School; passed: bo
               </span>
               <div>
                 <p className="font-medium">{school.name}</p>
-                <p className="text-sm text-muted-foreground">{school.country}</p>
+                <p className="text-sm text-muted-foreground">
+                  {school.country} · <span className={passed ? "text-green-700" : "text-red-600"}>{passed ? "Đạt" : "Chưa đạt"}</span>
+                </p>
               </div>
             </div>
-            <div className="text-right text-sm text-muted-foreground">
-              <p>Yêu cầu GPA ≥ {school.minGpa.toFixed(1)}</p>
-              <p>IELTS ≥ {school.minIelts.toFixed(1)}</p>
-            </div>
+            <ul className="space-y-0.5 text-sm">
+              {criteria.map((c) => (
+                <li key={c.label} className={c.passed ? "text-muted-foreground" : "text-red-600"}>
+                  {c.label}: {formatScore(c.studentScore)} {c.passed ? "≥" : "<"} {formatScore(c.required)}{" "}
+                  {c.passed ? "(đạt)" : `(thiếu ${formatScore(Math.round((c.required - c.studentScore) * 100) / 100)})`}
+                </li>
+              ))}
+            </ul>
           </div>
         ))}
       </CardContent>

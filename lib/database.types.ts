@@ -113,6 +113,131 @@ export type Database = {
         }
         Relationships: []
       }
+      scholarships: {
+        Row: {
+          created_at: string
+          id: string
+          min_gpa: number | null
+          min_ielts: number | null
+          name: string
+          school_id: string
+          support: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          min_gpa?: number | null
+          min_ielts?: number | null
+          name: string
+          school_id: string
+          support: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          min_gpa?: number | null
+          min_ielts?: number | null
+          name?: string
+          school_id?: string
+          support?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scholarships_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      schools: {
+        Row: {
+          country: string
+          created_at: string
+          id: string
+          min_gpa: number
+          min_ielts: number
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          country: string
+          created_at?: string
+          id?: string
+          min_gpa: number
+          min_ielts: number
+          name: string
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          id?: string
+          min_gpa?: number
+          min_ielts?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      student_documents: {
+        Row: {
+          doc_type: string
+          extracted: NonNullable<Json>
+          file_name: string
+          profile_id: string
+          uploaded_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          doc_type: string
+          extracted?: NonNullable<Json>
+          file_name: string
+          profile_id: string
+          uploaded_at?: string
+        }
+        Update: {
+          doc_type?: string
+          extracted?: NonNullable<Json>
+          file_name?: string
+          profile_id?: string
+          uploaded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_documents_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "student_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_profiles: {
+        Row: {
+          created_at: string
+          id: string
+          scholarship_key: string | null
+          scholarship_suggested_at: string | null
+          scholarship_suggestion: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          scholarship_key?: string | null
+          scholarship_suggested_at?: string | null
+          scholarship_suggestion?: Json | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          scholarship_key?: string | null
+          scholarship_suggested_at?: string | null
+          scholarship_suggestion?: Json | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       conversation_summaries: {
