@@ -82,6 +82,7 @@ export type Database = {
           created_at: string
           degree_level: string
           email: string
+          full_name: string | null
           id: string
           package: string
           phone: string
@@ -94,6 +95,7 @@ export type Database = {
           created_at?: string
           degree_level: string
           email: string
+          full_name?: string | null
           id?: string
           package: string
           phone: string
@@ -105,6 +107,7 @@ export type Database = {
           created_at?: string
           degree_level?: string
           email?: string
+          full_name?: string | null
           id?: string
           package?: string
           phone?: string

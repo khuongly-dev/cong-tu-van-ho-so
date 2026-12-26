@@ -34,6 +34,7 @@ export function QuoteForm() {
   const [country, setCountry] = React.useState<string>("");
   const [degreeLevel, setDegreeLevel] = React.useState<string>("dai_hoc");
   const [selectedPackage, setSelectedPackage] = React.useState<ServicePackage>("co_ban");
+  const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
   // Kết quả do server trả về: giá do server tính và yêu cầu đã được lưu vào database.
@@ -49,7 +50,14 @@ export function QuoteForm() {
     startTransition(async () => {
       try {
         setResult(
-          await submitQuote({ country, degreeLevel, package: selectedPackage, email, phone }),
+          await submitQuote({
+            fullName,
+            country,
+            degreeLevel,
+            package: selectedPackage,
+            email,
+            phone,
+          }),
         );
       } catch {
         setResult({ ok: false, error: "Không kết nối được tới máy chủ, bạn thử lại nhé." });
@@ -155,6 +163,18 @@ export function QuoteForm() {
             </div>
 
             <div className="grid gap-6 sm:grid-cols-2">
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="fullName">Họ và tên</Label>
+                <Input
+                  id="fullName"
+                  autoComplete="name"
+                  required
+                  maxLength={100}
+                  placeholder="Nguyễn Văn A"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email liên hệ</Label>
                 <Input

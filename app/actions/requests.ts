@@ -1,6 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
+import { getLoginLink, sendApprovalWebhook } from "@/lib/make-webhook";
 import { isRequestStatus } from "@/lib/quote";
 import { updateRequestStatus } from "@/lib/request-store";
 
@@ -19,8 +21,16 @@ export async function setRequestStatus(
   }
 
   try {
-    const found = await updateRequestStatus(id, status);
-    if (!found) return { ok: false, error: "Không tìm thấy yêu cầu này." };
+    const update = await updateRequestStatus(id, status);
+    if (update.result === "not_found") return { ok: false, error: "Không tìm thấy yêu cầu này." };
+
+    if (update.result === "changed" && status === "da_duyet") {
+      const { fullName, email } = update;
+      // Chạy sau khi đã trả kết quả, admin không phải chờ Make.com.
+      after(() =>
+        sendApprovalWebhook({ full_name: fullName, email, login_link: getLoginLink() }),
+      );
+    }
   } catch (error) {
     console.error("Supabase error:", error);
     return { ok: false, error: "Chưa cập nhật được, bạn thử lại nhé." };
