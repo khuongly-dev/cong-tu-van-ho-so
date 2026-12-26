@@ -40,7 +40,7 @@ export default async function AdminRequestsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Liên hệ</TableHead>
+              <TableHead>Khách hàng</TableHead>
               <TableHead>Quốc gia · Bậc học</TableHead>
               <TableHead>Gói dịch vụ</TableHead>
               <TableHead>Báo giá</TableHead>
@@ -60,7 +60,8 @@ export default async function AdminRequestsPage() {
             {requests.map((req) => (
               <TableRow key={req.id}>
                 <TableCell>
-                  <div className="font-medium">{req.email}</div>
+                  <div className="font-medium">{req.fullName ?? "Chưa có tên"}</div>
+                  <div className="text-xs text-muted-foreground">{req.email}</div>
                   <div className="text-xs text-muted-foreground">{req.phone}</div>
                 </TableCell>
                 <TableCell>
