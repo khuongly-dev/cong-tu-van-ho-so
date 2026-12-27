@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 const menuItems = [
   { name: "Home", href: "/" },
-  { name: "School requirements", href: "#" },
+  { name: "School requirements", href: "/schools" },
   { name: "Student portal", href: "/portal" },
   { name: "Admin", href: "/admin" },
 ];
@@ -28,7 +28,7 @@ export function SiteHeader() {
 
           <ul className="hidden items-center gap-8 text-sm lg:flex">
             {menuItems.map((item) => {
-              const active = item.href !== "#" && pathname === item.href;
+              const active = pathname === item.href;
               return (
                 <li key={item.name}>
                   <Link
@@ -57,7 +57,7 @@ export function SiteHeader() {
         {menuOpen && (
           <ul className="space-y-1 border-t py-4 lg:hidden">
             {menuItems.map((item) => {
-              const active = item.href !== "#" && pathname === item.href;
+              const active = pathname === item.href;
               return (
                 <li key={item.name}>
                   <Link

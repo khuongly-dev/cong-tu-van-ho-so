@@ -43,7 +43,7 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="#" className="text-muted-foreground duration-150 hover:text-primary">
+                <Link href="/schools" className="text-muted-foreground duration-150 hover:text-primary">
                   School requirements
                 </Link>
               </li>
