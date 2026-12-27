@@ -3,9 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatScore } from "@/lib/documents";
 import { getScholarshipSuggestion, type ScholarshipInput } from "@/lib/scholarship-suggest";
 
-// Gợi ý học bổng do AI tìm (function calling, xem lib/scholarship-suggest.ts).
-// Là Server Component async, đặt trong <Suspense> ở app/portal/page.tsx: phần còn lại của trang
-// hiện ngay, thẻ này hiện sau khi Gemini trả lời (lần đầu khoảng 10-20 giây, các lần sau đọc từ DB).
+// Scholarship suggestions found by the AI (function calling, see lib/scholarship-suggest.ts).
+// An async Server Component placed inside <Suspense> in app/portal/page.tsx: the rest of the page
+// shows immediately and this card appears once Gemini answers (about 10-20 seconds the first time, then read from the database).
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -13,11 +13,11 @@ function Shell({ children }: { children: React.ReactNode }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Sparkles className="size-4 text-primary" />
-          Gợi ý học bổng
+          Scholarship suggestions
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          AI tự tra cứu học bổng của các trường bạn đã đạt và gợi ý học bổng phù hợp. Điều kiện và mức hỗ trợ lấy từ
-          dữ liệu học bổng của DuHocVui.
+          The AI looks up scholarships at the schools whose minimum scores you meet and suggests the ones that fit.
+          Requirements and awards come from the FlyHigh scholarship data.
         </p>
       </CardHeader>
       <CardContent className="space-y-3">{children}</CardContent>
@@ -38,7 +38,7 @@ export function ScholarshipSuggestionsLoading() {
     <Shell>
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin" />
-        AI đang tra cứu học bổng cho bạn, thường mất 10 đến 20 giây...
+        The AI is looking up scholarships for you. This usually takes 10 to 20 seconds...
       </p>
     </Shell>
   );
@@ -53,7 +53,7 @@ export async function ScholarshipSuggestions({ profileId, input }: { profileId: 
     return (
       <Shell>
         <p className="text-sm text-red-600">
-          Hệ thống gợi ý học bổng đang quá tải nên chưa có kết quả. Bạn tải lại trang sau ít phút nhé.
+          The scholarship assistant is overloaded, so there are no results yet. Please reload the page in a few minutes.
         </p>
       </Shell>
     );
@@ -68,13 +68,13 @@ export async function ScholarshipSuggestions({ profileId, input }: { profileId: 
             <p className="font-medium">
               {scholarship.name} <span className="font-normal text-muted-foreground">· {scholarship.schoolName}</span>
             </p>
-            <p className="text-sm font-semibold text-primary">Hỗ trợ {scholarship.support.toLowerCase()}</p>
+            <p className="text-sm font-semibold text-primary">Award: {scholarship.support}</p>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Điều kiện:{" "}
+            Requirements:{" "}
             {[
-              scholarship.minGpa !== null && `điểm học tập từ ${formatScore(scholarship.minGpa)}`,
-              scholarship.minIelts !== null && `IELTS từ ${formatScore(scholarship.minIelts)}`,
+              scholarship.minGpa !== null && `GPA from ${formatScore(scholarship.minGpa)}`,
+              scholarship.minIelts !== null && `IELTS from ${formatScore(scholarship.minIelts)}`,
             ]
               .filter(Boolean)
               .join(", ")}
@@ -83,11 +83,11 @@ export async function ScholarshipSuggestions({ profileId, input }: { profileId: 
         </div>
       ))}
       {result.suggestions.length === 0 && (
-        <p className="text-sm text-muted-foreground">Chưa có học bổng nào phù hợp với hồ sơ hiện tại.</p>
+        <p className="text-sm text-muted-foreground">No scholarship fits your current profile yet.</p>
       )}
       <p className="text-xs text-muted-foreground">
-        AI đã tra cứu: {result.lookedUp.length ? result.lookedUp.join(", ") : "không trường nào"}. Gợi ý chỉ để tham
-        khảo, kết quả xét học bổng do trường quyết định.
+        Schools the AI looked up: {result.lookedUp.length ? result.lookedUp.join(", ") : "none"}. Suggestions are for
+        reference only. Scholarship decisions are made by the schools.
       </p>
     </Shell>
   );

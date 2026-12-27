@@ -8,9 +8,9 @@ import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
 
 const menuItems = [
-  { name: "Trang chủ", href: "/" },
-  { name: "Điểm chuẩn trường", href: "#" },
-  { name: "Cổng hồ sơ", href: "/portal" },
+  { name: "Home", href: "/" },
+  { name: "School requirements", href: "#" },
+  { name: "Student portal", href: "/portal" },
   { name: "Admin", href: "/admin" },
 ];
 
@@ -22,7 +22,7 @@ export function SiteHeader() {
     <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
       <nav className="mx-auto max-w-7xl px-6">
         <div className="flex items-center justify-between gap-6 py-4">
-          <Link href="/" aria-label="Về trang chủ" className="flex items-center">
+          <Link href="/" aria-label="Back to homepage" className="flex items-center">
             <Logo uniColor />
           </Link>
 
@@ -47,7 +47,7 @@ export function SiteHeader() {
 
           <button
             onClick={() => setMenuOpen((v) => !v)}
-            aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
             className="relative z-20 flex size-9 items-center justify-center rounded-md text-foreground lg:hidden"
           >
             {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}

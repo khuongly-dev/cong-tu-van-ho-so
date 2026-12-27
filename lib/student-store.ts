@@ -1,49 +1,27 @@
 import "server-only";
-import { cookies } from "next/headers";
 import { docTypes, parseDocData, type DocDataMap, type DocType, type DocumentSet } from "@/lib/documents";
-import { supabaseAdmin as db } from "@/lib/supabase-admin";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { supabaseAuth } from "@/lib/supabase-auth";
 
-// Hồ sơ học viên (bảng `student_profiles`) và giấy tờ đã nộp (bảng `student_documents`).
-// Dữ liệu cá nhân: hai bảng bật RLS, không có policy, thu hồi mọi quyền của anon/authenticated,
-// nên chỉ server dùng secret key đọc/ghi được (xem lib/supabase-admin.ts).
+// Student profiles (`student_profiles` table) and submitted documents (`student_documents` table).
+// Personal data, protected by RLS in the database itself:
+// - READ as the signed-in user (supabaseAuth): the policy only returns rows whose id matches that account,
+//   so even if the code passes someone else's profile id by mistake, nothing comes back.
+// - WRITE with the server's secret key (supabaseAdmin): students have no write access, so they cannot edit their own scores.
 //
-// Chưa có đăng nhập (Tuần 6): trình duyệt giữ mã hồ sơ trong cookie httpOnly
-// (JavaScript trên trang không đọc được), giống cách chatbot giữ mã cuộc trò chuyện.
-// Khi làm đăng nhập, thay cookie này bằng id của user đã đăng nhập.
+// The profile id is the id of the signed-in account (getCurrentUser in lib/supabase-auth.ts): one profile per person,
+// available from any device. Always take the id from the session, never from the browser.
 
-const COOKIE = "duhocvui_profile";
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 90; // 90 ngày
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Mã hồ sơ trong cookie, hoặc undefined nếu chưa có / không hợp lệ. */
-export async function readProfileId(): Promise<string | undefined> {
-  const value = (await cookies()).get(COOKIE)?.value;
-  return value && UUID.test(value) ? value : undefined;
-}
-
-/** Lấy hồ sơ gắn với cookie; chưa có (hoặc đã bị xoá khỏi DB) thì tạo mới và đặt cookie. Chỉ gọi trong Server Action. */
-export async function getOrCreateProfileId(): Promise<string> {
-  const existing = await readProfileId();
-  if (existing) {
-    const { data, error } = await db().from("student_profiles").select("id").eq("id", existing).maybeSingle();
-    if (error) throw error;
-    if (data) return data.id;
-  }
-
-  const { data, error } = await db().from("student_profiles").insert({}).select("id").single();
+/** Creates the account's profile if it does not exist yet. Call before saving a document. */
+export async function ensureProfile(userId: string): Promise<void> {
+  const { error } = await supabaseAdmin()
+    .from("student_profiles")
+    .upsert({ id: userId }, { onConflict: "id", ignoreDuplicates: true });
   if (error) throw error;
-  (await cookies()).set(COOKIE, data.id, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/portal",
-    maxAge: COOKIE_MAX_AGE,
-  });
-  return data.id;
 }
 
 export async function getDocuments(profileId: string): Promise<DocumentSet> {
-  const { data, error } = await db()
+  const { data, error } = await (await supabaseAuth())
     .from("student_documents")
     .select("doc_type, file_name, extracted, uploaded_at")
     .eq("profile_id", profileId);
@@ -53,7 +31,7 @@ export async function getDocuments(profileId: string): Promise<DocumentSet> {
   for (const row of data) {
     const type = row.doc_type as DocType;
     if (!docTypes.includes(type)) continue;
-    // Làm sạch lại khi đọc ra, phòng dữ liệu cũ hoặc sửa tay trong DB.
+    // Clean again on read, in case of old data or manual edits in the database.
     (docs as Record<DocType, unknown>)[type] = {
       fileName: row.file_name,
       uploadedAt: row.uploaded_at,
@@ -63,14 +41,14 @@ export async function getDocuments(profileId: string): Promise<DocumentSet> {
   return docs;
 }
 
-/** Lưu (hoặc ghi đè khi nộp lại) một loại giấy tờ của hồ sơ. */
+/** Saves (or overwrites on resubmission) one document of a profile. */
 export async function saveDocument<T extends DocType>(
   profileId: string,
   type: T,
   fileName: string,
   data: DocDataMap[T],
 ): Promise<void> {
-  const { error } = await db()
+  const { error } = await supabaseAdmin()
     .from("student_documents")
     .upsert(
       {

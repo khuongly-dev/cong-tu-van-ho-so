@@ -11,14 +11,14 @@ import {
 } from "@/lib/documents";
 import { cn } from "@/lib/utils";
 
-// Toàn bộ thông tin Gemini đọc được từ từng giấy tờ. Trường không đọc được hiện "Không đọc được".
+// Everything Gemini read from each document. Fields that could not be read show "Could not read".
 export function ExtractedInfo({ docs, check }: { docs: DocumentSet; check: ProfileCheck }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Thông tin đã trích xuất</CardTitle>
+        <CardTitle>Extracted information</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Đây là thông tin đọc được từ giấy tờ bạn đã nộp, kiểm tra lại xem có đúng không nhé.
+          This is what the system read from your documents. Please check that it is correct.
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -32,9 +32,11 @@ export function ExtractedInfo({ docs, check }: { docs: DocumentSet; check: Profi
                 <DocStatusBadge status={check.docs[type].status} />
               </div>
               {!doc ? (
-                <p className="mt-2 text-sm text-muted-foreground">Chưa nộp.</p>
+                <p className="mt-2 text-sm text-muted-foreground">Not submitted.</p>
               ) : doc.data.isExpectedDocument === false ? (
-                <p className="mt-2 text-sm text-red-600">File đã nộp không phải {docTypeMeta[type].noun}.</p>
+                <p className="mt-2 text-sm text-red-600">
+                  The submitted file does not appear to be the expected {docTypeMeta[type].noun}.
+                </p>
               ) : (
                 <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {docFields[type].map((field) => {
@@ -51,7 +53,7 @@ export function ExtractedInfo({ docs, check }: { docs: DocumentSet; check: Profi
                       <div key={field.key as string} className="rounded-lg bg-muted/40 p-3">
                         <dt className="text-xs text-muted-foreground">{field.label}</dt>
                         <dd className={cn("mt-1 text-base font-medium", text === null && "text-red-600")}>
-                          {text ?? "Không đọc được"}
+                          {text ?? "Could not read"}
                         </dd>
                       </div>
                     );

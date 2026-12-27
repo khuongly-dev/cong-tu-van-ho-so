@@ -9,35 +9,35 @@ import {
 } from "@/lib/chat-store";
 import { fallbackAnswer, qna } from "@/lib/qna";
 
-// Chạy trên server: API key không bao giờ bị gửi xuống trình duyệt.
-// Bản "lite" trả lời nhanh (~1 giây), đủ cho việc hỏi đáp theo bộ QnA có sẵn.
+// Runs on the server: the API key is never sent to the browser.
+// The "lite" model answers quickly (about 1 second), which is enough for answering from a fixed QnA list.
 const MODEL = "gemini-3.5-flash-lite";
 
-const systemInstruction = `Bạn là trợ lý ảo của DuHocVui, dịch vụ tư vấn hồ sơ du học.
+const systemInstruction = `You are the virtual assistant of FlyHigh, a study abroad application service.
 
-NGUỒN THÔNG TIN ĐƯỢC PHÉP DÙNG (chỉ 2 nguồn này):
-(a) BỘ QnA bên dưới: thông tin về dịch vụ.
-(b) Cuộc trò chuyện hiện tại: những gì người dùng đã nói (tên, nhu cầu, câu đã hỏi...) và những gì bạn đã trả lời trước đó.
+ALLOWED SOURCES OF INFORMATION (only these 2):
+(a) The QnA LIST below: information about the service.
+(b) The current conversation: what the user has said (name, needs, earlier questions...) and what you have answered.
 
-QUY TẮC BẮT BUỘC:
-1. Không dùng kiến thức bên ngoài, không suy đoán, không bịa thêm số liệu, tên trường, thời gian hay chính sách ngoài 2 nguồn trên.
-2. Đọc cả cuộc trò chuyện để hiểu câu hỏi nối tiếp. Ví dụ "gói kia thì sao?", "vậy còn cái đó?", "hơn bao nhiêu?" là đang nói tiếp về chủ đề vừa bàn.
-3. Câu hỏi có cùng ý với một câu trong bộ QnA (dù diễn đạt khác) thì trả lời theo câu trả lời tương ứng. Được diễn đạt lại cho tự nhiên, và được so sánh, cộng trừ, tóm tắt trực tiếp từ dữ liệu trong QnA (ví dụ chênh lệch giá giữa 2 gói), nhưng không thêm thông tin mới.
-4. Câu hỏi về chính cuộc trò chuyện (ví dụ "tôi tên gì?", "lúc nãy tôi hỏi gì?", "bạn vừa nói gì?") thì trả lời dựa trên lịch sử trò chuyện.
-5. Chỉ khi câu hỏi KHÔNG trả lời được từ 2 nguồn trên, hãy trả lời nguyên văn: "${fallbackAnswer}"
-6. Lời chào hỏi xã giao (xin chào, cảm ơn...) thì đáp lại ngắn gọn, lịch sự và mời người dùng đặt câu hỏi. Nếu người dùng đã cho biết tên thì có thể gọi tên.
-7. Luôn trả lời bằng tiếng Việt, giọng thân thiện, xưng "mình", gọi "bạn". Không dùng Markdown.
+MANDATORY RULES:
+1. Do not use outside knowledge, guess, or invent figures, school names, timings or policies beyond the 2 sources above.
+2. Read the whole conversation to understand follow-up questions. For example "what about the other package?", "and that one?" or "how much more?" continue the topic just discussed.
+3. If a question means the same as one in the QnA list (even if worded differently), answer with the matching answer. You may rephrase it naturally, and compare, add, subtract or summarise directly from the QnA data (for example the price difference between the 2 packages), but do not add new information.
+4. For questions about the conversation itself (for example "what is my name?", "what did I ask earlier?", "what did you just say?"), answer from the chat history.
+5. Only when a question can NOT be answered from the 2 sources above, reply with exactly: "${fallbackAnswer}"
+6. Reply to small talk (hello, thank you...) briefly and politely, and invite the user to ask a question. If the user has given their name, you may use it.
+7. Always reply in English, in a friendly tone, even if earlier messages are in another language. Do not use Markdown.
 
-BỘ QnA:
-${qna.map((item, i) => `${i + 1}. Hỏi: ${item.question}\n   Đáp: ${item.answer}`).join("\n")}`;
+QnA LIST:
+${qna.map((item, i) => `${i + 1}. Question: ${item.question}\n   Answer: ${item.answer}`).join("\n")}`;
 
-// Lịch sử chat nằm trên Supabase (xem lib/chat-store.ts), không nằm trong trình duyệt.
-// Trình duyệt chỉ giữ một cookie httpOnly chứa mã cuộc trò chuyện (JavaScript trên trang không đọc được),
-// nên khách tắt trình duyệt mở lại vẫn thấy cuộc trò chuyện cũ.
-const COOKIE = "duhocvui_chat";
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 ngày
+// Chat history lives in Supabase (see lib/chat-store.ts), not in the browser.
+// The browser only keeps an httpOnly cookie with the conversation id (JavaScript on the page cannot read it),
+// so visitors who close the browser and come back still see their conversation.
+const COOKIE = "flyhigh_chat";
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
-// Giới hạn chỉ để chặn dữ liệu bất thường, một cuộc chat bình thường không bao giờ chạm tới.
+// These limits only block abnormal input; a normal chat never reaches them.
 const MAX_MESSAGES = 200;
 const MAX_CHARS = 1000;
 
@@ -46,7 +46,7 @@ async function readConversationId() {
   return isConversationId(value) ? value : undefined;
 }
 
-// GET /api/chat: trả về lịch sử của cuộc trò chuyện gắn với cookie (rỗng nếu chưa có).
+// GET /api/chat: returns the history of the conversation tied to the cookie (empty if there is none).
 export async function GET() {
   const conversationId = await readConversationId();
   if (!conversationId) return Response.json({ messages: [] });
@@ -56,15 +56,15 @@ export async function GET() {
     return Response.json({ messages: messages ?? [] });
   } catch (error) {
     console.error("Supabase error:", error);
-    return Response.json({ error: "Không tải được lịch sử trò chuyện." }, { status: 500 });
+    return Response.json({ error: "Could not load the chat history." }, { status: 500 });
   }
 }
 
-// POST /api/chat { message }: lưu câu hỏi, gửi cả lịch sử từ DB cho Gemini, lưu câu trả lời.
+// POST /api/chat { message }: saves the question, sends the full history from the database to Gemini, saves the answer.
 export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return Response.json({ error: "Server chưa cấu hình GEMINI_API_KEY." }, { status: 500 });
+    return Response.json({ error: "GEMINI_API_KEY is not configured on the server." }, { status: 500 });
   }
 
   let question: string;
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     question = typeof body.message === "string" ? body.message.trim().slice(0, MAX_CHARS) : "";
     if (!question) throw new Error();
   } catch {
-    return Response.json({ error: "Dữ liệu gửi lên không hợp lệ." }, { status: 400 });
+    return Response.json({ error: "Invalid request data." }, { status: 400 });
   }
 
   let conversationId = await readConversationId();
@@ -93,15 +93,15 @@ export async function POST(request: Request) {
       });
       history = [];
     }
-    // Lưu câu hỏi trước khi gọi Gemini để không mất câu hỏi nếu Gemini lỗi.
+    // Save the question before calling Gemini so it is not lost if Gemini fails.
     await addMessage(conversationId, { from: "user", text: question });
   } catch (error) {
     console.error("Supabase error:", error);
-    return Response.json({ error: "Không lưu được tin nhắn, bạn thử lại nhé." }, { status: 500 });
+    return Response.json({ error: "Your message could not be saved. Please try again." }, { status: 500 });
   }
 
-  // Gemini yêu cầu lượt đầu tiên là của người dùng, và các lượt liên tiếp cùng một người được gộp lại
-  // (xảy ra khi lần trước Gemini lỗi nên chỉ có câu hỏi được lưu).
+  // Gemini requires the first turn to come from the user, and consecutive turns by the same side are merged
+  // (this happens when Gemini failed last time, so only the question was saved).
   const contents: { role: "user" | "model"; parts: { text: string }[] }[] = [];
   for (const m of [...history, { from: "user" as const, text: question }]) {
     const role = m.from === "user" ? "user" : "model";
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Gemini error:", error);
     return Response.json(
-      { error: "Trợ lý đang bận, bạn thử lại sau ít phút nhé." },
+      { error: "The assistant is busy. Please try again in a few minutes." },
       { status: 502 },
     );
   }
@@ -131,7 +131,7 @@ export async function POST(request: Request) {
   try {
     await addMessage(conversationId, { from: "bot", text: reply });
   } catch (error) {
-    // Vẫn trả lời khách; chỉ ghi log vì câu trả lời không lưu được.
+    // Still answer the visitor; only log that the answer could not be saved.
     console.error("Supabase error:", error);
   }
   return Response.json({ reply });

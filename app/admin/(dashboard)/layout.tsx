@@ -1,5 +1,6 @@
 import { AdminSidebar, AdminMobileNav } from "@/components/admin/sidebar";
 
+// Access is checked in each page (requireAdmin in lib/admin-auth.ts), not here.
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">

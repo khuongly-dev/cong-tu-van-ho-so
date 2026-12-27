@@ -1,8 +1,8 @@
 import type { School } from "@/lib/mock-data";
 
-// Đối chiếu điểm học viên với điểm chuẩn từng trường: CHỈ dùng phép so sánh số, không hỏi AI,
-// để kết quả luôn giống nhau với cùng dữ liệu và ai cũng kiểm tra lại được bằng tay.
-// Trang /portal chỉ gọi hàm này khi hồ sơ đã đủ 3 giấy tờ và đều hợp lệ (checkProfile(...).complete).
+// Compares the student's scores with each school's minimum scores: ONLY plain number comparison, no AI,
+// so the same data always gives the same result and anyone can check it by hand.
+// /portal only calls this once all 3 documents are submitted and valid (checkProfile(...).complete).
 
 export interface CriterionResult {
   label: string;
@@ -13,12 +13,12 @@ export interface CriterionResult {
 
 export interface SchoolMatchResult {
   school: School;
-  /** Đạt khi đạt TẤT CẢ tiêu chí. */
+  /** Passed only when ALL criteria pass. */
   passed: boolean;
   criteria: CriterionResult[];
 }
 
-/** So sánh theo phần trăm điểm (số nguyên) để tránh sai số dấu phẩy động, ví dụ 7.0 với 6.999999. */
+/** Compares hundredths of a point (integers) to avoid floating-point errors, for example 7.0 vs 6.999999. */
 function atLeast(score: number, required: number): boolean {
   return Math.round(score * 100) >= Math.round(required * 100);
 }
@@ -27,7 +27,7 @@ export function matchSchools(student: { gpa: number; ielts: number }, schools: S
   return schools.map((school) => {
     const criteria: CriterionResult[] = [
       {
-        label: "Điểm học tập",
+        label: "GPA",
         studentScore: student.gpa,
         required: school.minGpa,
         passed: atLeast(student.gpa, school.minGpa),

@@ -13,15 +13,15 @@ interface Message {
 
 const quickQuestions = qna.map((item) => item.question);
 
-// Lời chào chỉ hiển thị trên giao diện, không lưu vào database.
+// The greeting is only shown in the UI, it is not saved to the database.
 const greeting: Message = {
   from: "bot",
-  text: "Chào bạn! Mình là trợ lý ảo của DuHocVui, bạn cần hỗ trợ gì về hồ sơ du học?",
+  text: "Hi! I am the FlyHigh virtual assistant. How can I help with your study abroad application?",
 };
 
 export function ChatWidget() {
   const [open, setOpen] = React.useState(false);
-  // Lịch sử lấy từ server (Supabase) mỗi lần tải trang, không lưu trong trình duyệt.
+  // History comes from the server (Supabase) on every page load, it is not stored in the browser.
   const [messages, setMessages] = React.useState<Message[]>([]);
   const [historyStatus, setHistoryStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [input, setInput] = React.useState("");
@@ -34,7 +34,7 @@ export function ChatWidget() {
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data: { messages: Message[] }) => {
         if (cancelled) return;
-        // Ghép phía trước những tin vừa gửi trong lúc đang tải (nếu có).
+        // Prepend the history to any messages sent while it was loading.
         setMessages((prev) => [...data.messages, ...prev]);
         setHistoryStatus("ready");
       })
@@ -56,7 +56,7 @@ export function ChatWidget() {
     setInput("");
     setLoading(true);
 
-    // Chỉ gửi câu hỏi mới: server tự lấy lịch sử từ database và lưu cả câu hỏi lẫn câu trả lời.
+    // Only send the new question: the server loads the history from the database and saves both question and answer.
     let reply: string;
     try {
       const res = await fetch("/api/chat", {
@@ -65,9 +65,9 @@ export function ChatWidget() {
         body: JSON.stringify({ message: question }),
       });
       const data = await res.json();
-      reply = data.reply ?? data.error ?? "Có lỗi xảy ra, bạn thử lại nhé.";
+      reply = data.reply ?? data.error ?? "Something went wrong. Please try again.";
     } catch {
-      reply = "Không kết nối được tới máy chủ, bạn thử lại nhé.";
+      reply = "Could not reach the server. Please try again.";
     }
 
     setMessages((prev) => [...prev, { from: "bot", text: reply }]);
@@ -80,12 +80,12 @@ export function ChatWidget() {
         <div className="mb-3 flex h-[28rem] w-80 flex-col overflow-hidden rounded-2xl border bg-card shadow-xl shadow-black/10 ring-1 ring-foreground/6.5 sm:w-96">
           <div className="flex items-center justify-between border-b bg-primary px-4 py-3 text-primary-foreground">
             <div>
-              <p className="text-sm font-medium">Hỏi đáp nhanh</p>
-              <p className="text-xs opacity-80">Thường trả lời trong vài phút</p>
+              <p className="text-sm font-medium">Quick questions</p>
+              <p className="text-xs opacity-80">Usually replies within seconds</p>
             </div>
             <button
               onClick={() => setOpen(false)}
-              aria-label="Đóng khung chat"
+              aria-label="Close chat"
               className="flex size-7 items-center justify-center rounded-full hover:bg-white/10"
             >
               <X className="size-4" />
@@ -94,11 +94,11 @@ export function ChatWidget() {
 
           <div className="flex-1 space-y-3 overflow-y-auto p-4">
             {historyStatus === "loading" && (
-              <p className="text-center text-xs text-muted-foreground">Đang tải cuộc trò chuyện...</p>
+              <p className="text-center text-xs text-muted-foreground">Loading conversation...</p>
             )}
             {historyStatus === "error" && (
               <p className="text-center text-xs text-muted-foreground">
-                Không tải được cuộc trò chuyện trước đó.
+                Could not load your previous conversation.
               </p>
             )}
             {[greeting, ...messages].map((m, i) => (
@@ -120,7 +120,7 @@ export function ChatWidget() {
             ))}
             {loading && (
               <div className="flex justify-start">
-                <div className="flex items-center gap-1 rounded-2xl rounded-bl-sm bg-muted px-3.5 py-3" aria-label="Đang trả lời">
+                <div className="flex items-center gap-1 rounded-2xl rounded-bl-sm bg-muted px-3.5 py-3" aria-label="Replying">
                   <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.3s]" />
                   <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.15s]" />
                   <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground" />
@@ -153,10 +153,10 @@ export function ChatWidget() {
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Nhập câu hỏi của bạn..."
+                placeholder="Type your question..."
                 className="h-9 flex-1 rounded-full border border-input bg-transparent px-3.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
-              <Button type="submit" size="icon" className="shrink-0" aria-label="Gửi" disabled={loading || !input.trim()}>
+              <Button type="submit" size="icon" className="shrink-0" aria-label="Send" disabled={loading || !input.trim()}>
                 <Send className="size-4" />
               </Button>
             </form>
@@ -166,7 +166,7 @@ export function ChatWidget() {
 
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label={open ? "Đóng khung chat" : "Mở khung chat hỏi đáp"}
+        aria-label={open ? "Close chat" : "Open chat"}
         className="ml-auto flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-black/20 duration-150 hover:brightness-105 active:scale-95"
       >
         {open ? <X className="size-6" /> : <MessageCircle className="size-6" />}

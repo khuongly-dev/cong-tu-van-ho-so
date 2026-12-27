@@ -4,15 +4,16 @@ import { formatScore } from "@/lib/documents";
 import { generateWithRetry } from "@/lib/gemini";
 import type { School } from "@/lib/mock-data";
 import { listScholarshipsBySchool, type Scholarship } from "@/lib/scholarship-store";
-import { supabaseAdmin as db } from "@/lib/supabase-admin";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { supabaseAuth } from "@/lib/supabase-auth";
 
-// Gợi ý học bổng bằng FUNCTION CALLING của Gemini.
-// Code không viết luật "học bổng nào hợp với ai". Gemini được đưa điểm của học viên, danh sách trường
-// học viên đã đạt (tính bằng code ở lib/school-match.ts) và một công cụ `tra_cuu_hoc_bong`;
-// chính Gemini quyết định cần tra cứu trường nào và học bổng nào phù hợp.
-// Code chỉ làm 2 việc: chạy công cụ khi Gemini gọi (đọc bảng `scholarships`), và bỏ những gợi ý
-// không có trong kết quả tra cứu (phòng AI bịa ra học bổng không tồn tại).
-// Gửi cho Gemini chỉ có điểm số, KHÔNG gửi họ tên, ngày sinh hay số giấy tờ.
+// Scholarship suggestions using Gemini FUNCTION CALLING.
+// The code has no rules about "which scholarship suits whom". Gemini receives the student's scores, the list of schools
+// whose minimum scores they meet (computed in lib/school-match.ts) and a `lookup_scholarships` tool;
+// Gemini itself decides which schools to look up and which scholarships fit.
+// The code does only 2 things: runs the tool when Gemini calls it (reading the `scholarships` table), and drops suggestions
+// that are not in the lookup results (in case the AI invents a scholarship).
+// Only scores are sent to Gemini, NEVER the name, date of birth or document number.
 
 export interface ScholarshipInput {
   gpa: number;
@@ -23,25 +24,25 @@ export interface ScholarshipInput {
 export interface ScholarshipSuggestion {
   summary: string;
   suggestions: { scholarship: Scholarship; reason: string }[];
-  /** Các trường Gemini đã chọn tra cứu, theo thứ tự gọi công cụ. */
+  /** Schools Gemini chose to look up, in the order the tool was called. */
   lookedUp: string[];
 }
 
-const TOOL_NAME = "tra_cuu_hoc_bong";
+const TOOL_NAME = "lookup_scholarships";
 const MAX_ROUNDS = 4;
 
 const outputSchema = {
   type: "object",
   properties: {
-    summary: { type: "string", description: "Tóm tắt 1-2 câu cho học viên, tiếng Việt, xưng 'bạn'." },
+    summary: { type: "string", description: "A 1-2 sentence summary for the student, in English, addressing them as 'you'." },
     suggestions: {
       type: "array",
-      description: "Học bổng gợi ý, chỉ lấy từ kết quả công cụ tra cứu. Rỗng nếu không có học bổng phù hợp.",
+      description: "Suggested scholarships, taken only from the lookup tool's results. Empty if none fits.",
       items: {
         type: "object",
         properties: {
-          scholarshipName: { type: "string", description: "Tên học bổng, chép đúng như kết quả tra cứu." },
-          reason: { type: "string", description: "Vì sao phù hợp, nêu điều kiện so với điểm của học viên." },
+          scholarshipName: { type: "string", description: "Scholarship name, copied exactly from the lookup result." },
+          reason: { type: "string", description: "Why it fits, comparing the requirement with the student's scores." },
         },
         required: ["scholarshipName", "reason"],
       },
@@ -60,17 +61,17 @@ async function runSuggestion(input: ScholarshipInput): Promise<ScholarshipSugges
         {
           name: TOOL_NAME,
           description:
-            "Tra cứu danh sách học bổng của MỘT trường: tên học bổng, điều kiện tối thiểu (điểm học tập thang 10, IELTS; null là không yêu cầu) và mức hỗ trợ.",
+            "Looks up the scholarships of ONE school: scholarship name, minimum requirements (GPA on a 10-point scale, IELTS; null means not required) and award.",
           parametersJsonSchema: {
             type: "object",
             properties: {
-              ten_truong: {
+              school_name: {
                 type: "string",
                 enum: [...schoolsByName.keys()],
-                description: "Tên trường cần tra cứu, chọn trong các trường học viên đã đạt yêu cầu.",
+                description: "Name of the school to look up, chosen from the schools whose minimum scores the student meets.",
               },
             },
-            required: ["ten_truong"],
+            required: ["school_name"],
           },
         },
       ],
@@ -82,20 +83,21 @@ async function runSuggestion(input: ScholarshipInput): Promise<ScholarshipSugges
       role: "user",
       parts: [
         {
-          text: `Bạn là chuyên viên tư vấn học bổng của DuHocVui.
-Hồ sơ học viên (đã trích từ giấy tờ và đã kiểm tra hợp lệ):
-- Điểm học tập tổng kết: ${formatScore(input.gpa)} / 10
-- IELTS: tổng ${formatScore(ielts.overall)} (Nghe ${formatScore(ielts.listening)}, Đọc ${formatScore(ielts.reading)}, Viết ${formatScore(ielts.writing)}, Nói ${formatScore(ielts.speaking)})
-Các trường học viên đã đạt điểm chuẩn: ${[...schoolsByName.keys()].join(", ")}.
+          text: `You are a scholarship advisor at FlyHigh.
+Student profile (extracted from documents and already validated):
+- Overall GPA: ${formatScore(input.gpa)} / 10
+- IELTS: overall ${formatScore(ielts.overall)} (Listening ${formatScore(ielts.listening)}, Reading ${formatScore(ielts.reading)}, Writing ${formatScore(ielts.writing)}, Speaking ${formatScore(ielts.speaking)})
+Schools whose minimum scores the student meets: ${[...schoolsByName.keys()].join(", ")}.
 
-Hãy dùng công cụ ${TOOL_NAME} để tra cứu học bổng của những trường bạn thấy cần, rồi gợi ý các học bổng học viên đủ điều kiện.
-Chỉ dựa vào kết quả tra cứu, không dùng kiến thức bên ngoài, không bịa học bổng. Viết tiếng Việt, không dùng Markdown.`,
+Use the ${TOOL_NAME} tool to look up scholarships for the schools you think are relevant, then suggest the ones the student is eligible for.
+The student has only met minimum scores: never say or imply that they have been admitted to a school or awarded a scholarship.
+Rely only on the lookup results, do not use outside knowledge and do not invent scholarships. Write in English, without Markdown.`,
         },
       ],
     },
   ];
 
-  const found = new Map<string, Scholarship>(); // tên học bổng -> dữ liệu thật từ DB
+  const found = new Map<string, Scholarship>(); // scholarship name -> real data from the database
   const lookedUp: string[] = [];
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
@@ -111,7 +113,7 @@ Chỉ dựa vào kết quả tra cứu, không dùng kiến thức bên ngoài, 
         suggestions?: { scholarshipName?: unknown; reason?: unknown }[];
       };
       const suggestions = (Array.isArray(raw.suggestions) ? raw.suggestions : []).flatMap((s) => {
-        // Chỉ giữ học bổng có thật trong kết quả tra cứu; mức hỗ trợ và điều kiện hiển thị lấy từ DB, không lấy từ AI.
+        // Keep only scholarships that exist in the lookup results; the award and requirements shown come from the database, not the AI.
         const scholarship = typeof s?.scholarshipName === "string" ? found.get(s.scholarshipName.trim()) : undefined;
         return scholarship ? [{ scholarship, reason: typeof s.reason === "string" ? s.reason : "" }] : [];
       });
@@ -119,27 +121,27 @@ Chỉ dựa vào kết quả tra cứu, không dùng kiến thức bên ngoài, 
       return { summary: typeof raw.summary === "string" ? raw.summary : "", suggestions: unique, lookedUp };
     }
 
-    // Giữ nguyên lượt trả lời của model (gồm chữ ký suy nghĩ Gemini 3 cần) rồi gửi kết quả công cụ.
+    // Keep the model's turn as is (it includes the thought signature Gemini 3 needs), then send the tool results.
     const modelTurn = response.candidates?.[0]?.content;
     if (modelTurn) contents.push(modelTurn);
     const parts = await Promise.all(
       calls.map(async (call) => {
-        const name = typeof call.args?.ten_truong === "string" ? call.args.ten_truong : "";
+        const name = typeof call.args?.school_name === "string" ? call.args.school_name : "";
         const school = schoolsByName.get(name);
         let result: unknown;
         if (call.name !== TOOL_NAME || !school) {
-          result = { error: "Không có trường này trong danh sách học viên đã đạt." };
+          result = { error: "This school is not in the list of schools whose minimum scores the student meets." };
         } else {
           lookedUp.push(school.name);
           const scholarships = await listScholarshipsBySchool(school.id);
           scholarships.forEach((s) => found.set(s.name, s));
           result = {
-            truong: school.name,
-            hoc_bong: scholarships.map((s) => ({
-              ten: s.name,
-              diem_hoc_tap_toi_thieu: s.minGpa,
-              ielts_toi_thieu: s.minIelts,
-              muc_ho_tro: s.support,
+            school: school.name,
+            scholarships: scholarships.map((s) => ({
+              name: s.name,
+              min_gpa: s.minGpa,
+              min_ielts: s.minIelts,
+              award: s.support,
             })),
           };
         }
@@ -149,12 +151,12 @@ Chỉ dựa vào kết quả tra cứu, không dùng kiến thức bên ngoài, 
     contents.push({ role: "user", parts });
   }
 
-  throw new Error("Gemini gọi công cụ quá nhiều lượt mà chưa trả lời.");
+  throw new Error("Gemini called the tool too many times without giving an answer.");
 }
 
 /**
- * Gợi ý học bổng cho hồ sơ, lưu lại trong `student_profiles` (private). Đầu vào không đổi thì dùng lại
- * kết quả đã lưu, không gọi Gemini lần nữa. Lưu ý: sửa bảng `scholarships` không tự làm mới gợi ý cũ.
+ * Suggests scholarships for a profile and saves them in `student_profiles` (private). If the input has not changed,
+ * the saved result is reused without calling Gemini. Note: editing `scholarships` does not refresh old suggestions.
  */
 export async function getScholarshipSuggestion(profileId: string, input: ScholarshipInput): Promise<ScholarshipSuggestion> {
   const key = JSON.stringify({
@@ -163,7 +165,8 @@ export async function getScholarshipSuggestion(profileId: string, input: Scholar
     schools: input.passedSchools.map((s) => s.id).sort(),
   });
 
-  const { data: cached, error } = await db()
+  // Read as the signed-in user (RLS), write with the secret key. See lib/student-store.ts.
+  const { data: cached, error } = await (await supabaseAuth())
     .from("student_profiles")
     .select("scholarship_key, scholarship_suggestion")
     .eq("id", profileId)
@@ -174,7 +177,7 @@ export async function getScholarshipSuggestion(profileId: string, input: Scholar
   }
 
   const suggestion = await runSuggestion(input);
-  const { error: saveError } = await db()
+  const { error: saveError } = await supabaseAdmin()
     .from("student_profiles")
     .update({
       scholarship_key: key,
@@ -182,6 +185,6 @@ export async function getScholarshipSuggestion(profileId: string, input: Scholar
       scholarship_suggested_at: new Date().toISOString(),
     })
     .eq("id", profileId);
-  if (saveError) console.error("Supabase error:", saveError); // vẫn hiển thị gợi ý dù chưa lưu được
+  if (saveError) console.error("Supabase error:", saveError); // still show the suggestion even if it was not saved
   return suggestion;
 }

@@ -1,5 +1,5 @@
-// Sinh tự động từ schema Supabase (Supabase connector → generate_typescript_types).
-// Sinh lại file này mỗi khi thêm/sửa bảng.
+// Generated from the Supabase schema (Supabase connector > generate_typescript_types).
+// Regenerate this file whenever a table is added or changed.
 
 export type Json =
   | string
@@ -17,6 +17,22 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_users: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       conversations: {
         Row: {
           channel: string
@@ -82,6 +98,7 @@ export type Database = {
           created_at: string
           degree_level: string
           email: string
+          full_name: string | null
           id: string
           package: string
           phone: string
@@ -94,6 +111,7 @@ export type Database = {
           created_at?: string
           degree_level: string
           email: string
+          full_name?: string | null
           id?: string
           package: string
           phone: string
@@ -105,6 +123,7 @@ export type Database = {
           created_at?: string
           degree_level?: string
           email?: string
+          full_name?: string | null
           id?: string
           package?: string
           phone?: string
