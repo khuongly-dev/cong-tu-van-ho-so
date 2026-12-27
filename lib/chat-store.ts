@@ -2,9 +2,9 @@ import "server-only";
 import { connection } from "next/server";
 import { supabaseAdmin as db } from "@/lib/supabase-admin";
 
-// Lưu và đọc lịch sử chat trên Supabase (bảng `conversations` + `messages`).
-// Hai bảng bật RLS và không có policy nào, nên chỉ secret key (SUPABASE_SECRET_KEY,
-// chỉ có trên server, xem lib/supabase-admin.ts) đọc/ghi được. Trình duyệt không bao giờ gọi thẳng Supabase.
+// Stores and reads chat history in Supabase (`conversations` + `messages` tables).
+// Both tables have RLS on with no policies, so only the secret key (SUPABASE_SECRET_KEY,
+// server only, see lib/supabase-admin.ts) can access them. The browser never calls Supabase directly.
 
 export interface StoredMessage {
   from: "user" | "bot";
@@ -23,7 +23,7 @@ export async function createConversation(): Promise<string> {
   return data.id;
 }
 
-/** Trả về null nếu cuộc trò chuyện không tồn tại (ví dụ cookie cũ đã bị xóa khỏi DB). */
+/** Returns null if the conversation does not exist (for example an old cookie whose row was deleted). */
 export async function getMessages(conversationId: string, limit = 200): Promise<StoredMessage[] | null> {
   const { data: conversation, error: convError } = await db()
     .from("conversations")
@@ -33,7 +33,7 @@ export async function getMessages(conversationId: string, limit = 200): Promise<
   if (convError) throw convError;
   if (!conversation) return null;
 
-  // Lấy `limit` tin mới nhất rồi đảo lại cho đúng thứ tự thời gian.
+  // Take the latest `limit` messages, then reverse them into chronological order.
   const { data, error } = await db()
     .from("messages")
     .select("sender, content")
@@ -52,9 +52,9 @@ export async function addMessage(conversationId: string, message: StoredMessage)
   if (error) throw error;
 }
 
-// ---- Dành cho trang admin (/admin/conversations) ----
-// `connection()` báo cho Next.js đây là dữ liệu theo từng request: không prerender lúc build,
-// mỗi lần mở trang đều đọc dữ liệu mới nhất từ database.
+// ---- For the admin pages (/admin/conversations) ----
+// `connection()` tells Next.js this is per-request data: no prerendering at build time,
+// every page view reads the latest data from the database.
 
 export interface ConversationSummary {
   id: string;
@@ -89,7 +89,7 @@ export async function listConversations(limit = 100): Promise<ConversationSummar
   }));
 }
 
-/** Trả về null nếu không có cuộc trò chuyện với mã này. */
+/** Returns null if there is no conversation with this id. */
 export async function getConversationDetail(
   conversationId: string,
 ): Promise<{ summary: ConversationSummary; messages: AdminMessage[] } | null> {

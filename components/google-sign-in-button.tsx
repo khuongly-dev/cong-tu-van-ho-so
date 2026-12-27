@@ -15,13 +15,13 @@ function GoogleIcon() {
   );
 }
 
-/** Đặt trong <form action={signInWithGoogle}>. */
+/** Place inside <form action={signInWithGoogle}>. */
 export function GoogleSignInButton() {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" variant="outline" size="lg" className="w-full" disabled={pending}>
       {pending ? <LoaderCircle className="animate-spin" /> : <GoogleIcon />}
-      {pending ? "Đang chuyển tới Google..." : "Đăng nhập bằng Google"}
+      {pending ? "Redirecting to Google..." : "Sign in with Google"}
     </Button>
   );
 }

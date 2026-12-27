@@ -1,14 +1,15 @@
 "use server";
 
 import { after } from "next/server";
+import { toDb } from "@/lib/db-codes";
 import { countries, degreeLevels, servicePackages } from "@/lib/quote";
 import { sendQuoteWebhook } from "@/lib/make-webhook";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
-// Server Action của form báo giá trên trang chủ (components/landing/quote-form.tsx).
-// Chạy trên server: tự tính giá theo bảng giá trong lib/quote.ts (không tin giá từ trình duyệt),
-// kiểm tra dữ liệu, rồi lưu vào bảng `requests` bằng secret key. Trình duyệt không truy cập DB.
-// Lưu ý: ai cũng gọi được hàm này bằng một POST trực tiếp, nên mọi dữ liệu đều phải kiểm tra lại ở đây.
+// Server Action of the quote form on the homepage (components/landing/quote-form.tsx).
+// Runs on the server: computes the price from lib/quote.ts (never trusts a price from the browser),
+// validates the input, then saves it to the `requests` table with the secret key. The browser never touches the database.
+// Note: anyone can call this with a direct POST, so all input must be checked again here.
 
 export interface QuoteInput {
   fullName: string;
@@ -24,7 +25,7 @@ export type QuoteResult =
   | { ok: false; error: string };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Số Việt Nam: 0xxxxxxxxx hoặc +84xxxxxxxxx (cho phép khoảng trắng, dấu chấm, gạch ngang).
+// Vietnamese numbers: 0xxxxxxxxx or +84xxxxxxxxx (spaces, dots and hyphens allowed).
 const PHONE = /^(\+84|0)\d{9,10}$/;
 
 export async function submitQuote(input: QuoteInput): Promise<QuoteResult> {
@@ -35,40 +36,42 @@ export async function submitQuote(input: QuoteInput): Promise<QuoteResult> {
   const phone = String(input?.phone ?? "").replace(/[\s.-]/g, "");
   const pkg = servicePackages.find((p) => p.id === input?.package);
 
-  if (!(countries as readonly string[]).includes(country)) {
-    return { ok: false, error: "Bạn vui lòng chọn quốc gia muốn du học." };
+  const selectedCountry = countries.find((c) => c === country);
+  if (!selectedCountry) {
+    return { ok: false, error: "Please choose the country you want to study in." };
   }
-  if (!degreeLevels.some((l) => l.value === degreeLevel)) {
-    return { ok: false, error: "Bậc học không hợp lệ." };
+  const degree = degreeLevels.find((l) => l.value === degreeLevel);
+  if (!degree) {
+    return { ok: false, error: "Invalid degree level." };
   }
   if (!pkg) {
-    return { ok: false, error: "Gói dịch vụ không hợp lệ." };
+    return { ok: false, error: "Invalid service package." };
   }
   if (!fullName || fullName.length > 100) {
-    return { ok: false, error: "Bạn vui lòng nhập họ tên (tối đa 100 ký tự)." };
+    return { ok: false, error: "Please enter your full name (up to 100 characters)." };
   }
   if (email.length > 254 || !EMAIL.test(email)) {
-    return { ok: false, error: "Email chưa đúng định dạng." };
+    return { ok: false, error: "Please enter a valid email address." };
   }
   if (!PHONE.test(phone)) {
-    return { ok: false, error: "Số điện thoại chưa đúng (ví dụ 0901234567)." };
+    return { ok: false, error: "Please enter a valid Vietnamese phone number (for example 0901234567)." };
   }
 
   const { error } = await supabaseAdmin().from("requests").insert({
     full_name: fullName,
-    country,
-    degree_level: degreeLevel,
-    package: pkg.id,
+    country: toDb.country[selectedCountry],
+    degree_level: toDb.degreeLevel[degree.value],
+    package: toDb.servicePackage[pkg.id],
     quote: pkg.price,
     email,
     phone,
   });
   if (error) {
     console.error("Supabase error:", error);
-    return { ok: false, error: "Chưa gửi được yêu cầu, bạn thử lại sau ít phút nhé." };
+    return { ok: false, error: "Your request could not be sent. Please try again in a few minutes." };
   }
 
-  // Chạy sau khi đã trả kết quả, nên khách thấy giá ngay mà không phải chờ Make.com.
+  // Runs after the result is returned, so the customer sees the price without waiting for Make.com.
   after(() =>
     sendQuoteWebhook({ full_name: fullName, email, package: pkg.name, quote: pkg.price }),
   );

@@ -25,44 +25,44 @@ function degreeLabel(value: string) {
   return degreeLevels.find((l) => l.value === value)?.label ?? value;
 }
 
-// Đọc trực tiếp từ Supabase trên server (lib/request-store.ts); trình duyệt chỉ nhận HTML đã render.
+// Read directly from Supabase on the server (lib/request-store.ts); the browser only receives rendered HTML.
 export default async function AdminRequestsPage() {
   await requireAdmin();
   const requests = await listRequests(LIMIT);
-  const waiting = requests.filter((r) => r.status === "cho_duyet").length;
+  const waiting = requests.filter((r) => r.status === "pending").length;
 
   return (
     <>
       <AdminPageHeader
-        title="Yêu cầu"
-        description={`Yêu cầu báo giá gửi từ trang chủ, mới nhất ở trên (tối đa ${LIMIT}). Đang chờ duyệt: ${waiting}.`}
+        title="Requests"
+        description={`Quote requests from the homepage, newest first (up to ${LIMIT}). Pending: ${waiting}.`}
       />
 
       <Card>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Khách hàng</TableHead>
-              <TableHead>Quốc gia · Bậc học</TableHead>
-              <TableHead>Gói dịch vụ</TableHead>
-              <TableHead>Báo giá</TableHead>
-              <TableHead>Trạng thái</TableHead>
-              <TableHead>Thời gian</TableHead>
-              <TableHead className="text-right">Thao tác</TableHead>
+              <TableHead>Customer</TableHead>
+              <TableHead>Country · Degree</TableHead>
+              <TableHead>Package</TableHead>
+              <TableHead>Quote</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Time</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {requests.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                  Chưa có yêu cầu báo giá nào.
+                  No quote requests yet.
                 </TableCell>
               </TableRow>
             )}
             {requests.map((req) => (
               <TableRow key={req.id}>
                 <TableCell>
-                  <div className="font-medium">{req.fullName ?? "Chưa có tên"}</div>
+                  <div className="font-medium">{req.fullName ?? "No name"}</div>
                   <div className="text-xs text-muted-foreground">{req.email}</div>
                   <div className="text-xs text-muted-foreground">{req.phone}</div>
                 </TableCell>

@@ -3,16 +3,16 @@ import { docTypes, parseDocData, type DocDataMap, type DocType, type DocumentSet
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { supabaseAuth } from "@/lib/supabase-auth";
 
-// Hồ sơ học viên (bảng `student_profiles`) và giấy tờ đã nộp (bảng `student_documents`).
-// Dữ liệu cá nhân, bảo vệ bằng RLS ngay trong database:
-// - ĐỌC bằng quyền của người đang đăng nhập (supabaseAuth): policy chỉ trả về dòng có id trùng tài khoản đó,
-//   nên dù code truyền nhầm mã hồ sơ của người khác thì cũng không lấy được gì.
-// - GHI bằng secret key trên server (supabaseAdmin): học viên không có quyền ghi, để không tự sửa điểm được.
+// Student profiles (`student_profiles` table) and submitted documents (`student_documents` table).
+// Personal data, protected by RLS in the database itself:
+// - READ as the signed-in user (supabaseAuth): the policy only returns rows whose id matches that account,
+//   so even if the code passes someone else's profile id by mistake, nothing comes back.
+// - WRITE with the server's secret key (supabaseAdmin): students have no write access, so they cannot edit their own scores.
 //
-// Mã hồ sơ chính là id của tài khoản đăng nhập (getCurrentUser trong lib/supabase-auth.ts): mỗi người một hồ sơ,
-// đổi máy vẫn mở lại được. Luôn lấy id từ phiên đăng nhập, không bao giờ nhận từ trình duyệt.
+// The profile id is the id of the signed-in account (getCurrentUser in lib/supabase-auth.ts): one profile per person,
+// available from any device. Always take the id from the session, never from the browser.
 
-/** Tạo hồ sơ cho tài khoản nếu chưa có. Gọi trước khi lưu giấy tờ. */
+/** Creates the account's profile if it does not exist yet. Call before saving a document. */
 export async function ensureProfile(userId: string): Promise<void> {
   const { error } = await supabaseAdmin()
     .from("student_profiles")
@@ -31,7 +31,7 @@ export async function getDocuments(profileId: string): Promise<DocumentSet> {
   for (const row of data) {
     const type = row.doc_type as DocType;
     if (!docTypes.includes(type)) continue;
-    // Làm sạch lại khi đọc ra, phòng dữ liệu cũ hoặc sửa tay trong DB.
+    // Clean again on read, in case of old data or manual edits in the database.
     (docs as Record<DocType, unknown>)[type] = {
       fileName: row.file_name,
       uploadedAt: row.uploaded_at,
@@ -41,7 +41,7 @@ export async function getDocuments(profileId: string): Promise<DocumentSet> {
   return docs;
 }
 
-/** Lưu (hoặc ghi đè khi nộp lại) một loại giấy tờ của hồ sơ. */
+/** Saves (or overwrites on resubmission) one document of a profile. */
 export async function saveDocument<T extends DocType>(
   profileId: string,
   type: T,

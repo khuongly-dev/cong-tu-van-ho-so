@@ -4,20 +4,20 @@ import { formatScore } from "@/lib/documents";
 import type { SchoolMatchResult } from "@/lib/school-match";
 import { cn } from "@/lib/utils";
 
-// Kết quả đối chiếu điểm chuẩn (tính bằng code ở lib/school-match.ts).
-// Mỗi trường hiện điểm của học viên đặt cạnh điểm chuẩn từng tiêu chí, để học viên tự kiểm tra lại.
-// `matches` là null khi hồ sơ chưa đủ hoặc chưa hợp lệ; khi đó hiện `note`.
+// Results of the comparison with school requirements (computed in lib/school-match.ts).
+// Each school shows the student's score next to the minimum for each criterion, so students can check it themselves.
+// `matches` is null while the profile is incomplete or invalid; `note` is shown instead.
 export function SchoolMatch({ matches, note }: { matches: SchoolMatchResult[] | null; note?: string }) {
   const passedCount = matches?.filter((m) => m.passed).length ?? 0;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Đối chiếu điểm chuẩn</CardTitle>
+        <CardTitle>School requirements check</CardTitle>
         <p className="text-sm text-muted-foreground">
           {matches
-            ? `Bạn đạt yêu cầu ${passedCount}/${matches.length} trường. Đạt khi cả điểm học tập và IELTS đều bằng hoặc cao hơn điểm chuẩn.`
-            : "So sánh điểm học tập và IELTS của bạn với điểm chuẩn từng trường."}
+            ? `You meet the requirements of ${passedCount}/${matches.length} schools. To pass, both your GPA and IELTS must be equal to or above the minimum.`
+            : "Compares your GPA and IELTS with each school's minimum scores."}
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -42,7 +42,7 @@ export function SchoolMatch({ matches, note }: { matches: SchoolMatchResult[] | 
               <div>
                 <p className="font-medium">{school.name}</p>
                 <p className="text-sm text-muted-foreground">
-                  {school.country} · <span className={passed ? "text-green-700" : "text-red-600"}>{passed ? "Đạt" : "Chưa đạt"}</span>
+                  {school.country} · <span className={passed ? "text-green-700" : "text-red-600"}>{passed ? "Meets requirements" : "Below requirements"}</span>
                 </p>
               </div>
             </div>
@@ -50,7 +50,7 @@ export function SchoolMatch({ matches, note }: { matches: SchoolMatchResult[] | 
               {criteria.map((c) => (
                 <li key={c.label} className={c.passed ? "text-muted-foreground" : "text-red-600"}>
                   {c.label}: {formatScore(c.studentScore)} {c.passed ? "≥" : "<"} {formatScore(c.required)}{" "}
-                  {c.passed ? "(đạt)" : `(thiếu ${formatScore(Math.round((c.required - c.studentScore) * 100) / 100)})`}
+                  {c.passed ? "(met)" : `(short by ${formatScore(Math.round((c.required - c.studentScore) * 100) / 100)})`}
                 </li>
               ))}
             </ul>

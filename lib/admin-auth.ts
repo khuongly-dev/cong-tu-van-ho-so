@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getCurrentUser } from "@/lib/supabase-auth";
 
-// Quyền vào /admin: phải đăng nhập VÀ có trong bảng `admin_users` (thêm bằng tay trong Supabase).
-// Học viên đăng nhập Google cũng có phiên hợp lệ, nên chỉ kiểm tra "đã đăng nhập" là chưa đủ.
-// Hỏi database mỗi request, nên xoá một người khỏi bảng là họ mất quyền ngay.
+// Access to /admin: the user must be signed in AND listed in the `admin_users` table (added by hand in Supabase).
+// Students signed in with Google also have a valid session, so checking "is signed in" is not enough.
+// The database is asked on every request, so removing someone from the table revokes access immediately.
 
 export async function isAdminUser(userId: string): Promise<boolean> {
   const { data, error } = await supabaseAdmin()
@@ -18,15 +18,15 @@ export async function isAdminUser(userId: string): Promise<boolean> {
   return data !== null;
 }
 
-/** Người đang mở trang có phải quản trị viên không. Dùng ở đầu mỗi Server Action của /admin. */
+/** Whether the current visitor is an admin. Use at the start of every /admin Server Action. */
 export const isAdmin = cache(async (): Promise<boolean> => {
   const user = await getCurrentUser();
   return user !== null && (await isAdminUser(user.id));
 });
 
 /**
- * Gọi ở đầu MỌI trang trong app/admin/(dashboard), trước khi đọc dữ liệu.
- * Không đặt ở layout: Next.js không chạy lại layout khi chuyển trang và vẫn render trang bên trong.
+ * Call at the start of EVERY page in app/admin/(dashboard), before reading data.
+ * Not in the layout: Next.js does not re-run layouts on navigation and still renders the page inside.
  */
 export async function requireAdmin(): Promise<void> {
   if (!(await isAdmin())) redirect("/admin/login");

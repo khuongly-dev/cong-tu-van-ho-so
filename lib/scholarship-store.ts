@@ -1,15 +1,15 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
-// Đọc học bổng (bảng `scholarships`). Dữ liệu công khai: RLS có policy cho anon/authenticated chỉ đọc,
-// chỉ server (secret key) được thêm/sửa/xoá. Dùng làm công cụ tra cứu cho Gemini (lib/scholarship-suggest.ts).
+// Reads scholarships (`scholarships` table). Public data: an RLS policy lets anon/authenticated read only,
+// and only the server (secret key) can write. Used as Gemini's lookup tool (lib/scholarship-suggest.ts).
 
 export interface Scholarship {
   id: string;
   name: string;
   schoolId: string;
   schoolName: string;
-  /** Điều kiện tối thiểu; null là không yêu cầu tiêu chí đó. */
+  /** Minimum requirements; null means that criterion is not required. */
   minGpa: number | null;
   minIelts: number | null;
   support: string;

@@ -13,9 +13,9 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { studentProfiles } from "@/lib/mock-data";
 
 const docLabels = [
-  { key: "transcript", label: "Bảng điểm" },
+  { key: "transcript", label: "Transcript" },
   { key: "ielts", label: "IELTS" },
-  { key: "identity", label: "CMND/Hộ chiếu" },
+  { key: "identity", label: "ID/Passport" },
 ] as const;
 
 export default async function AdminProfilesPage() {
@@ -23,18 +23,18 @@ export default async function AdminProfilesPage() {
   return (
     <>
       <AdminPageHeader
-        title="Hồ sơ học viên"
-        description="Trạng thái giấy tờ và kết quả đối chiếu điểm chuẩn của từng học viên."
+        title="Student profiles"
+        description="Document status and school requirement results for each student."
       />
 
       <Card>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Tên học viên</TableHead>
-              <TableHead>Trạng thái 3 giấy tờ</TableHead>
-              <TableHead>Trường đạt</TableHead>
-              <TableHead>Ngày nộp</TableHead>
+              <TableHead>Student name</TableHead>
+              <TableHead>Status of 3 documents</TableHead>
+              <TableHead>Schools passed</TableHead>
+              <TableHead>Submitted</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -58,7 +58,7 @@ export default async function AdminProfilesPage() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  {profile.matchedSchools}/{profile.totalSchools} trường
+                  {profile.matchedSchools}/{profile.totalSchools} schools
                 </TableCell>
                 <TableCell className="text-muted-foreground">{profile.submittedAt}</TableCell>
               </TableRow>

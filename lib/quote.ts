@@ -1,12 +1,12 @@
-// Lựa chọn và bảng giá của form báo giá trên trang chủ.
-// Dùng chung cho giao diện (hiển thị) và server (app/actions/quote.ts tính giá, kiểm tra dữ liệu),
-// nên đổi giá ở đây là đổi ở cả hai nơi. Giá lưu vào database là giá tại thời điểm khách gửi.
+// Options and prices for the quote form on the homepage.
+// Shared by the UI (display) and the server (app/actions/quote.ts computes the price and validates input),
+// so a price changed here changes in both places. The price saved in the database is the price when the customer submitted.
 
-export type ServicePackage = "co_ban" | "toan_dien";
+export type ServicePackage = "basic" | "comprehensive";
 
-// Trạng thái của một yêu cầu báo giá (cột `status` bảng `requests`). Nhãn/màu hiển thị nằm ở
-// components/status-badge.tsx (requestStatusMeta).
-export const requestStatuses = ["cho_duyet", "da_duyet", "tu_choi"] as const;
+// Status of a quote request (the `status` column of `requests`). Labels and colours are in
+// components/status-badge.tsx (requestStatusMeta). Values stored in the database are mapped in lib/db-codes.ts.
+export const requestStatuses = ["pending", "approved", "rejected"] as const;
 export type RequestStatus = (typeof requestStatuses)[number];
 
 export function isRequestStatus(value: unknown): value is RequestStatus {
@@ -14,18 +14,18 @@ export function isRequestStatus(value: unknown): value is RequestStatus {
 }
 
 export const countries = [
-  "Mỹ",
-  "Anh",
-  "Úc",
+  "United States",
+  "United Kingdom",
+  "Australia",
   "Canada",
-  "Hàn Quốc",
-  "Nhật Bản",
+  "South Korea",
+  "Japan",
 ] as const;
 
 export const degreeLevels = [
-  { value: "thpt", label: "THPT" },
-  { value: "dai_hoc", label: "Đại học" },
-  { value: "thac_si", label: "Thạc sĩ" },
+  { value: "high_school", label: "High school" },
+  { value: "bachelor", label: "Bachelor's" },
+  { value: "master", label: "Master's" },
 ] as const;
 
 export type DegreeLevel = (typeof degreeLevels)[number]["value"];
@@ -40,32 +40,32 @@ export interface ServiceOption {
 
 export const servicePackages: ServiceOption[] = [
   {
-    id: "co_ban",
-    name: "Cơ bản",
+    id: "basic",
+    name: "Basic",
     price: 15_000_000,
-    description: "Phù hợp nếu hồ sơ của bạn đơn giản và đã chuẩn bị sẵn phần lớn giấy tờ.",
+    description: "A good fit if your application is simple and most of your documents are ready.",
     benefits: [
-      "Đối chiếu điểm chuẩn tự động",
-      "Kiểm tra hợp lệ giấy tờ (bảng điểm, IELTS, CMND/hộ chiếu)",
-      "Hỗ trợ qua email trong 24h",
-      "1 lần nộp lại hồ sơ miễn phí",
+      "Automatic check against school requirements",
+      "Document validation (transcript, IELTS, ID or passport)",
+      "Email support within 24 hours",
+      "1 free resubmission",
     ],
   },
   {
-    id: "toan_dien",
-    name: "Toàn diện",
+    id: "comprehensive",
+    name: "Comprehensive",
     price: 30_000_000,
-    description: "Đồng hành trọn gói từ tư vấn trường đến nộp hồ sơ.",
+    description: "Full support from choosing a school to submitting your application.",
     benefits: [
-      "Toàn bộ quyền lợi gói Cơ bản",
-      "Tư vấn chọn trường 1:1 với chuyên viên",
-      "Rà soát hồ sơ không giới hạn số lần",
-      "Hỗ trợ ưu tiên qua điện thoại + email",
-      "Theo dõi tiến độ xét duyệt hằng tuần",
+      "Everything in the Basic package",
+      "1-on-1 school selection advice",
+      "Unlimited application reviews",
+      "Priority phone and email support",
+      "Weekly progress updates",
     ],
   },
 ];
 
 export function formatVnd(value: number) {
-  return value.toLocaleString("vi-VN") + "₫";
+  return `${value.toLocaleString("en-US")} VND`;
 }

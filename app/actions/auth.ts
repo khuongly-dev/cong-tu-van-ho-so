@@ -4,9 +4,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { supabaseAuth } from "@/lib/supabase-auth";
 
-// Nút "Đăng nhập bằng Google" (app/login/page.tsx) và "Đăng xuất" (app/portal/page.tsx).
+// The "Sign in with Google" button (app/login/page.tsx) and "Sign out" (app/portal/page.tsx).
 
-/** Địa chỉ website người dùng đang mở (localhost hoặc Vercel), để Google đưa họ về đúng chỗ đó. */
+/** The address the user is on (localhost or Vercel), so Google sends them back to the same place. */
 async function currentOrigin(): Promise<string> {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
@@ -19,9 +19,9 @@ export async function signInWithGoogle() {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      // Địa chỉ này phải nằm trong Redirect URLs của Supabase, nếu không Supabase sẽ đưa về Site URL.
+      // This address must be in Supabase's Redirect URLs, otherwise Supabase falls back to the Site URL.
       redirectTo: `${await currentOrigin()}/auth/callback`,
-      // Luôn cho chọn tài khoản, kể cả khi trình duyệt chỉ có một tài khoản Google.
+      // Always show the account chooser, even if the browser has only one Google account.
       queryParams: { prompt: "select_account" },
     },
   });
@@ -34,7 +34,7 @@ export async function signInWithGoogle() {
 
 export async function signOut() {
   const supabase = await supabaseAuth();
-  // "local": chỉ đăng xuất trên trình duyệt này, không ảnh hưởng máy khác.
+  // "local": only signs out this browser, other devices are not affected.
   const { error } = await supabase.auth.signOut({ scope: "local" });
   if (error) console.error("Supabase Auth error:", error);
   redirect("/login");

@@ -1,6 +1,6 @@
-// Bộ QnA mà chatbot được phép dựa vào để trả lời.
-// Muốn chatbot biết thêm điều gì, chỉ cần thêm một cặp { question, answer } vào đây.
-// Chatbot sẽ KHÔNG trả lời những gì nằm ngoài danh sách này.
+// The QnA list the chatbot is allowed to answer from.
+// To teach the chatbot something new, just add a { question, answer } pair here.
+// The chatbot will NOT answer anything outside this list.
 
 import { formatVnd, servicePackages } from "@/lib/quote";
 
@@ -11,29 +11,29 @@ export interface QnA {
 
 export const qna: QnA[] = [
   {
-    question: "Dịch vụ này gồm những gì?",
+    question: "What does the service include?",
     answer:
-      "Bên mình lo phần đối chiếu điểm chuẩn, kiểm tra hồ sơ và tư vấn chọn trường, chia làm 2 gói: Cơ bản và Toàn diện.",
+      "We handle checking your scores against school requirements, reviewing your documents and advising on school choice, in 2 packages: Basic and Comprehensive.",
   },
   {
-    question: "Bao lâu thì có kết quả xét duyệt?",
+    question: "How long until I get a result?",
     answer:
-      "Nộp đủ giấy tờ là có kết quả đối chiếu điểm chuẩn ngay. Sau đó tư vấn viên sẽ gọi xác nhận lại với bạn trong vòng 24h.",
+      "Once all your documents are submitted and valid, you see how your scores compare with school requirements right away. An advisor will then call you within 24 hours to confirm.",
   },
   {
-    question: "Chi phí dịch vụ là bao nhiêu?",
+    question: "How much does it cost?",
     answer:
-      // Giá lấy từ lib/quote.ts để chatbot luôn khớp với form báo giá.
-      servicePackages.map((p, i) => `${i ? "gói" : "Gói"} ${p.name} ${formatVnd(p.price)}`).join(", ") +
-      " nhé. Bạn kéo lên phần báo giá phía trên để xem chi tiết quyền lợi từng gói.",
+      // Prices come from lib/quote.ts so the chatbot always matches the quote form.
+      servicePackages.map((p) => `${p.name} package: ${formatVnd(p.price)}`).join(", ") +
+      ". See the quote section on this page for what each package includes.",
   },
   {
-    question: "Tôi cần chuẩn bị giấy tờ gì?",
+    question: "What documents do I need?",
     answer:
-      "3 thứ thôi: bảng điểm (PDF), ảnh chứng chỉ IELTS, và ảnh CMND/CCCD hoặc hộ chiếu.",
+      "Just 3 things: your transcript (PDF), a photo of your IELTS certificate, and a photo of your national ID or passport.",
   },
 ];
 
-// Câu trả lời cố định khi câu hỏi nằm ngoài bộ QnA.
+// Fixed answer for questions outside the QnA list.
 export const fallbackAnswer =
-  "Câu này mình chưa có thông tin để trả lời chính xác. Bạn để lại yêu cầu ở form báo giá phía trên, tư vấn viên sẽ liên hệ hỗ trợ bạn nhé!";
+  "I do not have enough information to answer that accurately. Please leave a request in the quote form on this page and an advisor will get in touch!";

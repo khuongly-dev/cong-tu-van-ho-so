@@ -6,8 +6,8 @@ import { setRequestStatus } from "@/app/actions/requests";
 import { Button } from "@/components/ui/button";
 import type { RequestStatus } from "@/lib/quote";
 
-// Nút Duyệt / Từ chối cho một yêu cầu. Gọi Server Action trên server; server đổi trạng thái
-// trong database rồi tải lại bảng. Nút ứng với trạng thái hiện tại bị khóa.
+// Approve / Reject buttons for one request. They call a Server Action; the server changes the status
+// in the database and reloads the table. The button matching the current status is disabled.
 export function RequestActions({ id, status }: { id: string; status: RequestStatus }) {
   const [pending, startTransition] = React.useTransition();
   const [error, setError] = React.useState<string | null>(null);
@@ -19,7 +19,7 @@ export function RequestActions({ id, status }: { id: string; status: RequestStat
         const result = await setRequestStatus(id, next);
         if (!result.ok) setError(result.error);
       } catch {
-        setError("Không kết nối được tới máy chủ.");
+        setError("Could not reach the server.");
       }
     });
   }
@@ -30,20 +30,20 @@ export function RequestActions({ id, status }: { id: string; status: RequestStat
         <Button
           size="sm"
           variant="outline"
-          disabled={pending || status === "da_duyet"}
-          onClick={() => update("da_duyet")}
+          disabled={pending || status === "approved"}
+          onClick={() => update("approved")}
         >
           <Check className="size-3.5" />
-          Duyệt
+          Approve
         </Button>
         <Button
           size="sm"
           variant="outline"
-          disabled={pending || status === "tu_choi"}
-          onClick={() => update("tu_choi")}
+          disabled={pending || status === "rejected"}
+          onClick={() => update("rejected")}
         >
           <X className="size-3.5" />
-          Từ chối
+          Reject
         </Button>
       </div>
       {error && (

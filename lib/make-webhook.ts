@@ -1,31 +1,32 @@
 import "server-only";
 
-// Báo cho Make.com khi có sự kiện mới, sau khi đã lưu vào Supabase:
-// - bao_gia_moi: khách gửi form báo giá (app/actions/quote.ts)
-// - da_duyet: admin bấm Duyệt (app/actions/requests.ts)
-// Hai sự kiện có thể dùng chung một địa chỉ webhook, kịch bản Make phân biệt bằng trường `event`.
-// Địa chỉ webhook nằm ở biến môi trường, chỉ dùng phía server: ai biết địa chỉ đều gửi được dữ liệu giả.
+// Notifies Make.com of new events, after the data has been saved to Supabase:
+// - bao_gia_moi (new quote): a customer submitted the quote form (app/actions/quote.ts)
+// - da_duyet (approved): an admin clicked Approve (app/actions/requests.ts)
+// The event names stay in Vietnamese because the Make.com scenario may filter on them; change both sides together.
+// Both events can share one webhook address, and the scenario tells them apart by the `event` field.
+// The addresses are server-side environment variables: anyone who knows one could send fake data.
 
 export interface QuoteWebhookPayload {
   full_name: string;
   email: string;
-  /** Tên gói để hiển thị, ví dụ "Toàn diện". */
+  /** Package name for display, for example "Comprehensive". */
   package: string;
-  /** Giá bằng VND, dạng số. */
+  /** Price in VND, as a number. */
   quote: number;
 }
 
 export interface ApprovalWebhookPayload {
-  /** null với các yêu cầu gửi trước khi form có ô họ tên. */
+  /** null for requests sent before the form had a name field. */
   full_name: string | null;
   email: string;
   login_link: string;
 }
 
 /**
- * Link đăng nhập gửi cho khách khi yêu cầu được duyệt.
- * Trỏ tới trang đăng nhập (app/login/page.tsx); trong Make.com, nút trong email dùng trường `login_link`.
- * Duyệt từ máy cá nhân thì cần NEXT_PUBLIC_SITE_URL, nếu không khách sẽ nhận link localhost.
+ * Sign-in link sent to the customer when their request is approved.
+ * Points to the sign-in page (app/login/page.tsx); in Make.com, the email button uses the `login_link` field.
+ * When approving from a local machine, set NEXT_PUBLIC_SITE_URL, otherwise the customer receives a localhost link.
  */
 export function getLoginLink(): string {
   const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
@@ -43,14 +44,14 @@ export function sendApprovalWebhook(payload: ApprovalWebhookPayload) {
   return postToMake("MAKE_APPROVAL_WEBHOOK_URL", { event: "da_duyet", ...payload });
 }
 
-/** Không bao giờ throw: dữ liệu đã được lưu, webhook lỗi thì chỉ ghi log. */
+/** Never throws: the data is already saved, so a webhook failure is only logged. */
 async function postToMake(
   envName: "MAKE_QUOTE_WEBHOOK_URL" | "MAKE_APPROVAL_WEBHOOK_URL",
   body: { event: string },
 ): Promise<void> {
   const url = process.env[envName];
   if (!url) {
-    console.warn(`Chưa có ${envName}, bỏ qua việc gửi webhook ${body.event}.`);
+    console.warn(`${envName} is not set, skipping webhook ${body.event}.`);
     return;
   }
   try {
@@ -61,9 +62,9 @@ async function postToMake(
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) {
-      console.error(`Webhook ${body.event} lỗi: HTTP ${res.status}`, (await res.text()).slice(0, 200));
+      console.error(`Webhook ${body.event} failed: HTTP ${res.status}`, (await res.text()).slice(0, 200));
     }
   } catch (error) {
-    console.error(`Không gửi được webhook ${body.event}:`, error);
+    console.error(`Could not send webhook ${body.event}:`, error);
   }
 }

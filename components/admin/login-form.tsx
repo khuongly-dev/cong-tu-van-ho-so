@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 
 export function AdminLoginForm() {
   const [state, action, pending] = React.useActionState(signInAdmin, { error: null });
-  // Giữ lại email sau khi đăng nhập sai (React tự xoá các ô không điều khiển khi form gửi xong).
+  // Keep the email after a failed sign-in (React clears uncontrolled fields once the form is submitted).
   const [email, setEmail] = React.useState("");
 
   return (
@@ -27,7 +27,7 @@ export function AdminLoginForm() {
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="password">Mật khẩu</Label>
+        <Label htmlFor="password">Password</Label>
         <Input
           id="password"
           name="password"
@@ -45,7 +45,7 @@ export function AdminLoginForm() {
       )}
 
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
-        {pending ? "Đang đăng nhập..." : "Đăng nhập"}
+        {pending ? "Signing in..." : "Sign in"}
       </Button>
     </form>
   );

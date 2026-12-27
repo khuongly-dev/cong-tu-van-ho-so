@@ -1,9 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Làm mới phiên đăng nhập sắp hết hạn trước khi mở trang, vì Server Component không ghi được cookie.
-// Đây KHÔNG phải chỗ kiểm tra quyền: /portal tự gọi getCurrentUser(), /admin tự gọi requireAdmin(),
-// và từng Server Action tự kiểm tra lại.
+// Refreshes a session that is about to expire before the page opens, because Server Components cannot write cookies.
+// This is NOT where access is checked: /portal calls getCurrentUser(), /admin calls requireAdmin(),
+// and every Server Action checks again.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-        // Không cho CDN lưu lại response có cookie đăng nhập.
+        // Stop CDNs from caching a response that carries sign-in cookies.
         Object.entries(headers).forEach(([key, value]) => response.headers.set(key, value));
       },
     },

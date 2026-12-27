@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { isAdminUser } from "@/lib/admin-auth";
 import { supabaseAuth } from "@/lib/supabase-auth";
 
-// Đăng nhập / đăng xuất trang quản trị bằng email và mật khẩu (app/admin/login/page.tsx).
-// Không có đăng ký: tài khoản được tạo sẵn trong Supabase và thêm vào bảng `admin_users`.
+// Sign-in / sign-out for the admin area with email and password (app/admin/login/page.tsx).
+// There is no sign-up: accounts are created in Supabase and added to the `admin_users` table.
 
 export interface AdminSignInState {
   error: string | null;
@@ -14,16 +14,16 @@ export interface AdminSignInState {
 export async function signInAdmin(_prev: AdminSignInState, formData: FormData): Promise<AdminSignInState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  if (!email || !password) return { error: "Bạn vui lòng nhập email và mật khẩu." };
+  if (!email || !password) return { error: "Please enter your email and password." };
 
   const supabase = await supabaseAuth();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     if (error.code === "invalid_credentials" || error.code === "email_not_confirmed") {
-      return { error: "Email hoặc mật khẩu không đúng." };
+      return { error: "Incorrect email or password." };
     }
     console.error("Supabase Auth error:", error);
-    return { error: "Chưa đăng nhập được, bạn thử lại sau ít phút nhé." };
+    return { error: "Could not sign you in. Please try again in a few minutes." };
   }
 
   let allowed = false;
@@ -34,7 +34,7 @@ export async function signInAdmin(_prev: AdminSignInState, formData: FormData): 
   }
   if (!allowed) {
     await supabase.auth.signOut({ scope: "local" });
-    return { error: "Tài khoản này không có quyền vào trang quản trị." };
+    return { error: "This account does not have access to the admin area." };
   }
   redirect("/admin/requests");
 }

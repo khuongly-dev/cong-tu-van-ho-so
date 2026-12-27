@@ -16,11 +16,11 @@ import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
 
 export const adminNavItems: { name: string; href: string; icon: LucideIcon }[] = [
-  { name: "Tổng quan", href: "/admin", icon: LayoutDashboard },
-  { name: "Yêu cầu", href: "/admin/requests", icon: FileClock },
-  { name: "Trường tham chiếu", href: "/admin/schools", icon: School },
-  { name: "Hồ sơ học viên", href: "/admin/profiles", icon: Users },
-  { name: "Hội thoại", href: "/admin/conversations", icon: MessageSquare },
+  { name: "Overview", href: "/admin", icon: LayoutDashboard },
+  { name: "Requests", href: "/admin/requests", icon: FileClock },
+  { name: "Reference schools", href: "/admin/schools", icon: School },
+  { name: "Student profiles", href: "/admin/profiles", icon: Users },
+  { name: "Conversations", href: "/admin/conversations", icon: MessageSquare },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -66,7 +66,7 @@ export function AdminSidebar() {
           href="/"
           className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-sidebar-foreground/70 duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
         >
-          Xem trang khách ↗
+          View public site ↗
         </Link>
         <form action={signOutAdmin}>
           <button
@@ -74,7 +74,7 @@ export function AdminSidebar() {
             className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-sidebar-foreground/70 duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
             <LogOut className="size-4.5 shrink-0" />
-            Đăng xuất
+            Sign out
           </button>
         </form>
       </div>
@@ -112,7 +112,7 @@ export function AdminMobileNav() {
           className="flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-sidebar-foreground/70 duration-150 hover:bg-sidebar-accent"
         >
           <LogOut className="size-3.5 shrink-0" />
-          Đăng xuất
+          Sign out
         </button>
       </form>
     </nav>

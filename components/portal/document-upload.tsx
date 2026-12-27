@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 
 const icons: Record<DocType, LucideIcon> = { transcript: FileText, ielts: Medal, identity: IdCard };
 
-// Ảnh chụp điện thoại thường vài MB: thu nhỏ còn cạnh dài tối đa 2400px (vẫn đủ nét để đọc chữ)
-// trước khi gửi, để không vượt giới hạn 4 MB và gửi nhanh hơn.
+// Phone photos are often several MB: shrink the longest side to at most 2400px (still sharp enough to read)
+// before sending, to stay under the 4 MB limit and upload faster.
 const MAX_IMAGE_SIDE = 2400;
 
 async function shrinkImage(file: File): Promise<Blob> {
@@ -34,16 +34,16 @@ function DocumentCard({ check }: { check: DocCheck }) {
   const meta = docTypeMeta[check.type];
   const Icon = icons[check.type];
   const inputId = React.useId();
-  // Mỗi ô tự giữ trạng thái "đang đọc" (không dùng useTransition: các transition của 3 ô bị gộp chung,
-  // ô này xong rồi vẫn hiện đang xử lý chờ ô khác). Next.js chạy các Server Action lần lượt,
-  // nên khi chọn nhiều file liền nhau, file sau chờ file trước đọc xong.
+  // Each box keeps its own "reading" state (not useTransition: transitions of the 3 boxes are batched together,
+  // so a finished box would keep showing as processing while waiting for the others). Next.js runs Server Actions one at a time,
+  // so when several files are chosen in a row, later files wait for earlier ones.
   const [pendingName, setPendingName] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const pending = pendingName !== null;
 
   async function onChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    event.target.value = ""; // cho phép chọn lại đúng file đó lần sau
+    event.target.value = ""; // allows choosing the same file again later
     if (!file) return;
     setError(null);
     setPendingName(file.name);
@@ -54,12 +54,12 @@ function DocumentCard({ check }: { check: DocCheck }) {
         try {
           body = await shrinkImage(file);
         } catch {
-          setError("Trình duyệt không mở được ảnh này. Bạn dùng ảnh JPG hoặc PNG nhé.");
+          setError("Your browser could not open this image. Please use a JPG or PNG photo.");
           return;
         }
       }
       if (body.size > MAX_FILE_BYTES) {
-        setError("File lớn hơn 4 MB. Bạn nén lại hoặc quét với độ phân giải thấp hơn nhé.");
+        setError("The file is larger than 4 MB. Please compress it or scan it at a lower resolution.");
         return;
       }
       const formData = new FormData();
@@ -68,13 +68,13 @@ function DocumentCard({ check }: { check: DocCheck }) {
       const result = await uploadDocument(formData);
       if (!result.ok) setError(result.error);
     } catch {
-      setError("Không kết nối được tới máy chủ, bạn thử lại nhé.");
+      setError("Could not reach the server. Please try again.");
     } finally {
       setPendingName(null);
     }
   }
 
-  const status = pending ? "dang_xu_ly" : check.status;
+  const status = pending ? "processing" : check.status;
   const fileName = pendingName ?? check.fileName;
 
   return (
@@ -84,17 +84,17 @@ function DocumentCard({ check }: { check: DocCheck }) {
         className={cn(
           "flex aspect-video flex-col items-center justify-center gap-2 rounded-xl bg-foreground/5 p-6 text-center transition-colors",
           pending ? "cursor-wait" : "cursor-pointer hover:bg-foreground/10",
-          status === "can_nop_lai" && "bg-red-50 hover:bg-red-100",
+          status === "needs_resubmission" && "bg-red-50 hover:bg-red-100",
         )}
       >
         <Icon className="size-7 text-muted-foreground" />
         <span className="max-w-full truncate px-4 text-xs text-muted-foreground">
-          {pending ? `Đang đọc ${fileName}...` : (fileName ?? "Chưa chọn file")}
+          {pending ? `Reading ${fileName}...` : (fileName ?? "No file chosen")}
         </span>
         {!pending && (
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-primary">
             <Upload className="size-3.5" />
-            {check.status === "chua_nop" ? "Chọn file để tải lên" : "Tải file khác"}
+            {check.status === "not_submitted" ? "Choose a file to upload" : "Upload another file"}
           </span>
         )}
       </label>
@@ -118,7 +118,7 @@ function DocumentCard({ check }: { check: DocCheck }) {
           </p>
         ) : !pending && check.problems.length > 0 ? (
           <div className="mt-3 text-sm">
-            <p className="font-medium text-red-700">Cần nộp lại vì:</p>
+            <p className="font-medium text-red-700">Please resubmit because:</p>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-red-600">
               {check.problems.map((problem) => (
                 <li key={problem}>{problem}</li>
@@ -127,7 +127,7 @@ function DocumentCard({ check }: { check: DocCheck }) {
           </div>
         ) : (
           <p className="mt-3 text-balance text-sm text-muted-foreground">
-            {pending ? "Hệ thống đang đọc file, mỗi file thường mất 10 đến 30 giây." : meta.hint}
+            {pending ? "Reading your file. Each file usually takes 10 to 30 seconds." : meta.hint}
           </p>
         )}
       </div>

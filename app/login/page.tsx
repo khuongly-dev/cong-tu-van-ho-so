@@ -10,11 +10,11 @@ import { Card } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/supabase-auth";
 
 export const metadata: Metadata = {
-  title: "Đăng nhập | DuHocVui",
-  description: "Đăng nhập bằng tài khoản Google để vào cổng hồ sơ du học.",
+  title: "Sign in | FlyHigh",
+  description: "Sign in with your Google account to open the study abroad application portal.",
 };
 
-// Email mời đăng nhập gửi qua Make.com trỏ tới trang này (getLoginLink trong lib/make-webhook.ts).
+// The invitation email sent through Make.com points to this page (getLoginLink in lib/make-webhook.ts).
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (await getCurrentUser()) redirect("/portal");
   const { error } = await searchParams;
@@ -25,14 +25,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <main className="flex flex-1 items-center justify-center px-6 pb-24 pt-32">
         <Card className="w-full max-w-sm p-8 text-center">
           <LogoMark className="mx-auto size-9" />
-          <h1 className="mt-6 text-2xl font-medium tracking-tight">Đăng nhập cổng hồ sơ</h1>
+          <h1 className="mt-6 text-2xl font-medium tracking-tight">Sign in to the portal</h1>
           <p className="mt-2 text-balance text-sm text-muted-foreground">
-            Dùng tài khoản Google của bạn để nộp giấy tờ và theo dõi kết quả hồ sơ.
+            Use your Google account to submit documents and follow your application.
           </p>
 
           {error && (
             <p className="mt-6 text-sm text-red-600" role="alert">
-              Chưa đăng nhập được, bạn thử lại nhé.
+              Sign-in failed. Please try again.
             </p>
           )}
 
@@ -41,9 +41,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </form>
 
           <p className="mt-6 text-balance text-xs text-muted-foreground">
-            Xem cách chúng tôi dùng thông tin của bạn trong{" "}
+            See how we use your information in our{" "}
             <Link href="/privacy" className="text-primary underline underline-offset-4">
-              Chính sách quyền riêng tư
+              Privacy policy
             </Link>
             .
           </p>

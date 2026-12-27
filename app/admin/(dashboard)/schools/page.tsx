@@ -20,12 +20,12 @@ export default async function AdminSchoolsPage() {
   return (
     <>
       <AdminPageHeader
-        title="Trường tham chiếu"
-        description="Điểm chuẩn dùng để đối chiếu hồ sơ học viên."
+        title="Reference schools"
+        description="Minimum scores used to check student profiles."
         action={
           <Button>
             <Plus className="size-4" />
-            Thêm trường mới
+            Add school
           </Button>
         }
       />
@@ -34,18 +34,18 @@ export default async function AdminSchoolsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Tên trường</TableHead>
-              <TableHead>Quốc gia</TableHead>
-              <TableHead>Điểm học tập tối thiểu</TableHead>
-              <TableHead>Điểm IELTS tối thiểu</TableHead>
-              <TableHead className="text-right">Thao tác</TableHead>
+              <TableHead>School</TableHead>
+              <TableHead>Country</TableHead>
+              <TableHead>Minimum GPA</TableHead>
+              <TableHead>Minimum IELTS</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {schools.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                  Chưa có trường tham chiếu nào.
+                  No reference schools yet.
                 </TableCell>
               </TableRow>
             )}
@@ -57,10 +57,10 @@ export default async function AdminSchoolsPage() {
                 <TableCell>{school.minIelts.toFixed(1)}</TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-2">
-                    <Button size="icon-sm" variant="outline" aria-label="Sửa">
+                    <Button size="icon-sm" variant="outline" aria-label="Edit">
                       <Pencil className="size-3.5" />
                     </Button>
-                    <Button size="icon-sm" variant="outline" aria-label="Xoá">
+                    <Button size="icon-sm" variant="outline" aria-label="Delete">
                       <Trash2 className="size-3.5" />
                     </Button>
                   </div>

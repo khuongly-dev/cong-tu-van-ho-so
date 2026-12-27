@@ -52,16 +52,16 @@ export const docStatusMeta: Record<
   DocStatus,
   { label: string; tone: Tone; icon: React.ReactNode }
 > = {
-  chua_nop: { label: "Chưa nộp", tone: "gray", icon: <CircleDashed className="size-3.5" /> },
-  dang_xu_ly: { label: "Đang xử lý", tone: "yellow", icon: <Loader2 className="size-3.5 animate-spin" /> },
-  hop_le: { label: "Hợp lệ", tone: "green", icon: <CheckCircle2 className="size-3.5" /> },
-  can_nop_lai: { label: "Cần nộp lại", tone: "red", icon: <TriangleAlert className="size-3.5" /> },
+  not_submitted: { label: "Not submitted", tone: "gray", icon: <CircleDashed className="size-3.5" /> },
+  processing: { label: "Processing", tone: "yellow", icon: <Loader2 className="size-3.5 animate-spin" /> },
+  valid: { label: "Valid", tone: "green", icon: <CheckCircle2 className="size-3.5" /> },
+  needs_resubmission: { label: "Needs resubmission", tone: "red", icon: <TriangleAlert className="size-3.5" /> },
 };
 
 export const requestStatusMeta: Record<RequestStatus, { label: string; tone: Tone }> = {
-  cho_duyet: { label: "Chờ duyệt", tone: "yellow" },
-  da_duyet: { label: "Đã duyệt", tone: "green" },
-  tu_choi: { label: "Từ chối", tone: "gray" },
+  pending: { label: "Pending", tone: "yellow" },
+  approved: { label: "Approved", tone: "green" },
+  rejected: { label: "Rejected", tone: "gray" },
 };
 
 export function DocStatusBadge({ status, className }: { status: DocStatus; className?: string }) {

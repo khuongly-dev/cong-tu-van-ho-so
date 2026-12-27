@@ -1,15 +1,16 @@
 import "server-only";
 import { connection } from "next/server";
-import { isRequestStatus, type RequestStatus, type ServicePackage } from "@/lib/quote";
+import { fromDb, toDb } from "@/lib/db-codes";
+import type { RequestStatus, ServicePackage } from "@/lib/quote";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
-// Đọc và đổi trạng thái yêu cầu báo giá (bảng `requests`) cho trang /admin/requests.
-// Bảng bật RLS không có policy, chỉ secret key trên server truy cập được (xem lib/supabase-admin.ts).
-// Yêu cầu mới được tạo ở app/actions/quote.ts.
+// Reads quote requests and changes their status (`requests` table) for /admin/requests.
+// The table has RLS on with no policies, so only the server's secret key can access it (see lib/supabase-admin.ts).
+// New requests are created in app/actions/quote.ts. Stored codes are translated by lib/db-codes.ts.
 
 export interface QuoteRequest {
   id: string;
-  /** null với các yêu cầu gửi trước khi form có ô họ tên. */
+  /** null for requests sent before the form had a name field. */
   fullName: string | null;
   country: string;
   degreeLevel: string;
@@ -22,7 +23,7 @@ export interface QuoteRequest {
 }
 
 export async function listRequests(limit = 200): Promise<QuoteRequest[]> {
-  // Dữ liệu theo từng request: không prerender lúc build, luôn đọc bản mới nhất.
+  // Per-request data: no prerendering at build time, always read the latest version.
   await connection();
   const { data, error } = await supabaseAdmin()
     .from("requests")
@@ -34,13 +35,13 @@ export async function listRequests(limit = 200): Promise<QuoteRequest[]> {
   return data.map((row) => ({
     id: row.id,
     fullName: row.full_name,
-    country: row.country,
-    degreeLevel: row.degree_level,
-    package: row.package as ServicePackage,
+    country: fromDb.country(row.country),
+    degreeLevel: fromDb.degreeLevel(row.degree_level),
+    package: fromDb.servicePackage(row.package),
     quote: row.quote,
     email: row.email,
     phone: row.phone,
-    status: isRequestStatus(row.status) ? row.status : "cho_duyet",
+    status: fromDb.requestStatus(row.status),
     createdAt: row.created_at,
   }));
 }
@@ -51,15 +52,16 @@ export type StatusUpdate =
   | { result: "not_found" };
 
 /**
- * Đổi trạng thái một yêu cầu. Chỉ trả về "changed" khi trạng thái thật sự đổi, nên bấm Duyệt hai lần
- * liên tiếp (hoặc từ hai tab) không báo cho khách hai lần.
+ * Changes the status of a request. Returns "changed" only when the status really changed, so clicking Approve twice
+ * in a row (or from two tabs) does not notify the customer twice.
  */
 export async function updateRequestStatus(id: string, status: RequestStatus): Promise<StatusUpdate> {
+  const dbStatus = toDb.requestStatus[status];
   const { data, error } = await supabaseAdmin()
     .from("requests")
-    .update({ status })
+    .update({ status: dbStatus })
     .eq("id", id)
-    .neq("status", status)
+    .neq("status", dbStatus)
     .select("full_name, email")
     .maybeSingle();
   if (error) throw error;

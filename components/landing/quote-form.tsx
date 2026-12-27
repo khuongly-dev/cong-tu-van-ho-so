@@ -32,19 +32,19 @@ const srOnlyStyle: React.CSSProperties = {
 
 export function QuoteForm() {
   const [country, setCountry] = React.useState<string>("");
-  const [degreeLevel, setDegreeLevel] = React.useState<string>("dai_hoc");
-  const [selectedPackage, setSelectedPackage] = React.useState<ServicePackage>("co_ban");
+  const [degreeLevel, setDegreeLevel] = React.useState<string>("bachelor");
+  const [selectedPackage, setSelectedPackage] = React.useState<ServicePackage>("basic");
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
-  // Kết quả do server trả về: giá do server tính và yêu cầu đã được lưu vào database.
+  // Returned by the server: the server computed the price and the request is already saved in the database.
   const [result, setResult] = React.useState<QuoteResult | null>(null);
   const [pending, startTransition] = React.useTransition();
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!country) {
-      setResult({ ok: false, error: "Bạn vui lòng chọn quốc gia muốn du học." });
+      setResult({ ok: false, error: "Please choose the country you want to study in." });
       return;
     }
     startTransition(async () => {
@@ -60,20 +60,20 @@ export function QuoteForm() {
           }),
         );
       } catch {
-        setResult({ ok: false, error: "Không kết nối được tới máy chủ, bạn thử lại nhé." });
+        setResult({ ok: false, error: "Could not reach the server. Please try again." });
       }
     });
   }
 
   return (
-    <section id="bao-gia" className="scroll-mt-24 py-16 md:py-24">
+    <section id="quote" className="scroll-mt-24 py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-6">
         <div>
           <h2 className="text-balance text-3xl font-medium tracking-tight md:text-4xl">
-            Nhận báo giá dịch vụ ngay
+            Get your quote now
           </h2>
           <p className="mt-3 max-w-lg text-muted-foreground">
-            Chọn quốc gia, bậc học và gói dịch vụ theo mẫu ở dưới
+            Choose a country, degree level and service package below
           </p>
         </div>
 
@@ -81,10 +81,10 @@ export function QuoteForm() {
           <form onSubmit={handleSubmit} className="space-y-8">
             <div className="grid gap-6 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="country">Quốc gia muốn du học</Label>
+                <Label htmlFor="country">Country of study</Label>
                 <Select value={country} onValueChange={(value) => setCountry(value ?? "")}>
                   <SelectTrigger id="country" className="w-full">
-                    <SelectValue placeholder="Chọn quốc gia" />
+                    <SelectValue placeholder="Choose a country" />
                   </SelectTrigger>
                   <SelectContent>
                     {countries.map((c) => (
@@ -97,7 +97,7 @@ export function QuoteForm() {
               </div>
 
               <div className="space-y-2">
-                <Label>Bậc học</Label>
+                <Label>Degree level</Label>
                 <RadioGroup
                   value={degreeLevel}
                   onValueChange={setDegreeLevel}
@@ -122,7 +122,7 @@ export function QuoteForm() {
             </div>
 
             <div className="space-y-2">
-              <Label>Gói dịch vụ</Label>
+              <Label>Service package</Label>
               <div className="grid gap-4 sm:grid-cols-2">
                 {servicePackages.map((pkg) => {
                   const active = selectedPackage === pkg.id;
@@ -164,30 +164,30 @@ export function QuoteForm() {
 
             <div className="grid gap-6 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="fullName">Họ và tên</Label>
+                <Label htmlFor="fullName">Full name</Label>
                 <Input
                   id="fullName"
                   autoComplete="name"
                   required
                   maxLength={100}
-                  placeholder="Nguyễn Văn A"
+                  placeholder="Alex Citizen"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email liên hệ</Label>
+                <Label htmlFor="email">Contact email</Label>
                 <Input
                   id="email"
                   type="email"
                   required
-                  placeholder="ban@email.com"
+                  placeholder="you@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">Số điện thoại</Label>
+                <Label htmlFor="phone">Phone number</Label>
                 <Input
                   id="phone"
                   type="tel"
@@ -200,7 +200,7 @@ export function QuoteForm() {
             </div>
 
             <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending}>
-              {pending ? "Đang gửi..." : "Nhận báo giá"}
+              {pending ? "Sending..." : "Get a quote"}
             </Button>
 
             {result && !result.ok && (
@@ -216,7 +216,7 @@ export function QuoteForm() {
             {result?.ok && (
               <div className="space-y-3 rounded-xl border border-primary/20 bg-accent p-5">
                 <p className="text-sm text-muted-foreground">
-                  Mức giá dự kiến cho bạn (gói {result.packageName})
+                  Your estimated price ({result.packageName} package)
                 </p>
                 <p className="text-3xl font-semibold tracking-tight text-accent-foreground">
                   {formatVnd(result.quote)}
@@ -224,7 +224,7 @@ export function QuoteForm() {
                 <div className="flex items-start gap-2 text-sm text-accent-foreground">
                   <Mail className="mt-0.5 size-4 shrink-0" />
                   <span>
-                    Yêu cầu của bạn đã được ghi nhận, đội ngũ sẽ liên hệ qua email hoặc điện thoại trong 24h.
+                    Your request has been received. Our team will contact you by email or phone within 24 hours.
                   </span>
                 </div>
               </div>

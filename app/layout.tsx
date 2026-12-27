@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
 
+// The "vietnamese" subset is kept so that students' names display correctly.
 const beVietnamPro = Be_Vietnam_Pro({
   variable: "--font-sans",
   subsets: ["latin", "vietnamese"],
@@ -9,15 +10,15 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "DuHocVui — Cổng Tiếp Nhận Hồ Sơ Du Học",
+  title: "FlyHigh | Study Abroad Application Portal",
   description:
-    "Tư vấn hồ sơ du học, rõ ràng từ báo giá đến xét duyệt. Nhận báo giá tức thì, nộp hồ sơ trực tuyến và theo dõi kết quả đối chiếu điểm chuẩn.",
+    "Study abroad applications made clear, from quote to approval. Get an instant quote, submit documents online and see which schools' minimum scores you meet.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="vi"
+      lang="en"
       className={`${beVietnamPro.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">

@@ -1,2 +1,2 @@
-/** Email hỗ trợ, hiện ở chân trang và trang chính sách quyền riêng tư (nơi khách yêu cầu xoá dữ liệu). */
-export const supportEmail = "hotro@duhocvui.vn";
+/** Support email, shown in the footer and on the privacy page (where customers ask for their data to be deleted). */
+export const supportEmail = "support@flyhigh.aus";

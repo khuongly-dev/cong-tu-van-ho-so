@@ -21,23 +21,23 @@ export default async function AdminConversationDetailPage(
   return (
     <>
       <AdminPageHeader
-        title="Chi tiết hội thoại"
-        description={`${summary.channel} · ${summary.messageCount} tin nhắn · bắt đầu ${formatDateTime(summary.startedAt)}`}
+        title="Conversation details"
+        description={`${summary.channel} · ${summary.messageCount} messages · started ${formatDateTime(summary.startedAt)}`}
         action={
           <Link href="/admin/conversations" className={buttonVariants({ variant: "outline" })}>
             <ArrowLeft />
-            Tất cả hội thoại
+            All conversations
           </Link>
         }
       />
 
       <Card className="mx-auto max-w-3xl gap-0 p-4 sm:p-6">
         <p className="pb-4 text-xs text-muted-foreground">
-          Mã cuộc trò chuyện: <span className="font-mono">{summary.id}</span>
+          Conversation ID: <span className="font-mono">{summary.id}</span>
         </p>
 
         {messages.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">Cuộc trò chuyện chưa có tin nhắn.</p>
+          <p className="py-10 text-center text-sm text-muted-foreground">This conversation has no messages yet.</p>
         ) : (
           <ol className="space-y-4">
             {messages.map((m, i) => (
@@ -46,7 +46,7 @@ export default async function AdminConversationDetailPage(
                 className={cn("flex flex-col gap-1", m.from === "user" ? "items-end" : "items-start")}
               >
                 <span className="px-1 text-xs text-muted-foreground">
-                  {m.from === "user" ? "Khách" : "Chatbot"} · {formatTime(m.createdAt)}
+                  {m.from === "user" ? "Visitor" : "Chatbot"} · {formatTime(m.createdAt)}
                 </span>
                 <div
                   className={cn(

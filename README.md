@@ -1,130 +1,134 @@
-# DuHocVui - Cổng Tiếp Nhận Hồ Sơ Du Học
+# FlyHigh - Study Abroad Application Portal
 
-DuHocVui giúp một trung tâm tư vấn du học nhận khách và xử lý hồ sơ trên cùng một website:
+FlyHigh lets a study abroad agency take on customers and process applications in one website:
 
-- **Học viên** hỏi đáp với chatbot, xem giá dịch vụ ngay, nộp giấy tờ online và biết mình đạt điểm chuẩn của trường nào.
-- **Đội ngũ tư vấn** xem và duyệt yêu cầu báo giá, đọc lại các cuộc hội thoại với khách, không phải nhập tay thông tin từ giấy tờ.
+- **Students** ask a chatbot, see service prices right away, submit documents online and learn which schools' minimum scores they meet.
+- **Advisors** review and approve quote requests and read past chatbot conversations.
 
-Đây là dự án mẫu của một khoá lập trình 6 tuần, chưa sẵn sàng để nhận khách thật (xem [Giới hạn hiện tại](#giới-hạn-hiện-tại)).
+This is a sample project from a 6-week programming course. It is not ready for real customers yet (see [Current limitations](#current-limitations)).
 
-## Tính năng chính
+## Main features
 
-### Trang chủ (`/`)
+### Homepage (`/`)
 
-- **Chatbot hỏi đáp** dùng Gemini, chỉ trả lời theo bộ câu hỏi trong [`lib/qna.ts`](lib/qna.ts). Lịch sử chat được lưu lại.
-- **Form báo giá**: khách chọn quốc gia, bậc học và gói dịch vụ, thấy giá ngay, và yêu cầu được lưu vào database. Giá do server tính theo [`lib/quote.ts`](lib/quote.ts): gói Cơ bản 15.000.000đ, gói Toàn diện 30.000.000đ.
+- **Q&A chatbot** powered by Gemini. It only answers from the question list in [`lib/qna.ts`](lib/qna.ts). Chat history is saved.
+- **Quote form**: customers choose a country, degree level and service package and see the price immediately, and the request is saved to the database. The server computes the price from [`lib/quote.ts`](lib/quote.ts): Basic 15,000,000 VND, Comprehensive 30,000,000 VND.
 
-### Cổng hồ sơ (`/portal`)
+### Student portal (`/portal`)
 
-- **Đăng nhập bằng Google** ở `/login`, không cần mật khẩu. Mỗi tài khoản có một hồ sơ riêng, database (RLS) chỉ cho xem hồ sơ của chính mình.
-- **Nộp 3 giấy tờ**: bảng điểm (PDF), chứng chỉ IELTS (ảnh), CMND/hộ chiếu (ảnh), mỗi file tối đa 4 MB.
-- **Đọc giấy tờ tự động**: Gemini trích xuất thông tin. Hệ thống chỉ lưu thông tin đọc được, không lưu file gốc.
-- **Kiểm tra hợp lệ** bằng quy tắc trong code: thiếu giấy tờ, thông tin không đọc được, IELTS quá 2 năm, họ tên hoặc ngày sinh không khớp.
-- **Đối chiếu điểm chuẩn**: khi hồ sơ đủ và hợp lệ, so GPA và IELTS với yêu cầu của từng trường.
-- **Gợi ý học bổng**: Gemini tra cứu bảng học bổng của các trường mà học viên đạt.
+- **Google sign-in** at `/login`, no password needed. Each account has its own profile, and database rules (RLS) only let students see their own.
+- **3 documents to submit**: transcript (PDF), IELTS certificate (photo), national ID or passport (photo), up to 4 MB each.
+- **Automatic document reading**: Gemini extracts the information. Only the extracted information is stored, not the original files.
+- **Validation** with rules in code: missing documents, unreadable fields, IELTS older than 2 years, names or dates of birth that do not match.
+- **School requirements check**: once the profile is complete and valid, GPA and IELTS are compared with each school's minimum scores.
+- **Scholarship suggestions**: Gemini looks up the scholarship table for schools whose minimum scores the student meets.
 
-### Trang quản trị (`/admin`)
+### Admin area (`/admin`)
 
-Đăng nhập bằng email và mật khẩu ở `/admin/login`, chỉ dành cho tài khoản trong bảng `admin_users`.
+Sign in with email and password at `/admin/login`. Only accounts in the `admin_users` table have access.
 
-| Trang | Nội dung |
+| Page | Content |
 |---|---|
-| `/admin/requests` | Yêu cầu báo giá, có nút Duyệt / Từ chối |
-| `/admin/schools` | Trường tham chiếu và điểm chuẩn |
-| `/admin/conversations` | Lịch sử hội thoại với chatbot |
-| `/admin/profiles` | Hồ sơ học viên (**đang là dữ liệu mẫu**) |
+| `/admin/requests` | Quote requests, with Approve / Reject buttons |
+| `/admin/schools` | Reference schools and their minimum scores (read-only for now) |
+| `/admin/conversations` | Chatbot conversation history |
+| `/admin/profiles` | Student profiles (**sample data for now**) |
 
-### Tự động hoá qua Make.com
+### Automation with Make.com
 
-App gửi dữ liệu tới webhook Make.com khi có yêu cầu báo giá mới và khi admin bấm Duyệt. Email báo giá và email mời đăng nhập được soạn và gửi trong Make.com, không nằm trong repo này.
+The app sends data to a Make.com webhook when there is a new quote request and when an admin clicks Approve. The quote email and the sign-in invitation are written and sent in Make.com, not in this repo.
 
-## Chạy thử trên máy
+## Run it locally
 
-**Cần có:** [Node.js](https://nodejs.org) 20.9 trở lên, một project [Supabase](https://supabase.com) và một API key của [Gemini](https://aistudio.google.com/apikey).
+**You need:** [Node.js](https://nodejs.org) 20.9 or later, a [Supabase](https://supabase.com) project and a [Gemini](https://aistudio.google.com/apikey) API key.
 
-1. Cài thư viện:
+1. Install dependencies:
 
    ```bash
    npm install
    ```
 
-2. Tạo file `.env` từ file mẫu, rồi điền giá trị theo bảng bên dưới:
+2. Create `.env` from the example file, then fill in the values using the table below:
 
    ```bash
    cp .env.example .env
    ```
 
-3. Chạy app:
+3. Start the app:
 
    ```bash
    npm run dev
    ```
 
-4. Mở [http://localhost:3000](http://localhost:3000).
+4. Open [http://localhost:3000](http://localhost:3000).
 
-### Biến môi trường
+### Environment variables
 
-| Biến | Dùng để | Nếu để trống |
+| Variable | Used for | If left empty |
 |---|---|---|
-| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Đọc và lưu dữ liệu | Chat và form báo giá không hoạt động, `/portal` và phần lớn trang `/admin` báo lỗi |
-| `SUPABASE_PUBLISHABLE_KEY` | Đăng nhập bằng Google | `/login` và `/portal` báo lỗi |
-| `GEMINI_API_KEY` | Chatbot, đọc giấy tờ, gợi ý học bổng | Các tính năng này không hoạt động |
-| `MAKE_QUOTE_WEBHOOK_URL` | Báo cho Make.com khi có yêu cầu mới | Bỏ qua bước gửi, yêu cầu vẫn được lưu |
-| `MAKE_APPROVAL_WEBHOOK_URL` | Báo cho Make.com khi yêu cầu được duyệt | Bỏ qua bước gửi, trạng thái vẫn được đổi |
-| `NEXT_PUBLIC_SITE_URL` | Địa chỉ website trong link đăng nhập gửi cho khách | Dùng địa chỉ trên Vercel, hoặc `http://localhost:3000` khi chạy trên máy |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Reading and saving data | The chatbot and quote form do not work, `/portal` and most `/admin` pages fail |
+| `SUPABASE_PUBLISHABLE_KEY` | Sign-in for students and admins | `/login`, `/portal` and `/admin` fail |
+| `GEMINI_API_KEY` | Chatbot, document reading, scholarship suggestions | These features do not work |
+| `MAKE_QUOTE_WEBHOOK_URL` | Notifying Make.com of new requests | Sending is skipped, the request is still saved |
+| `MAKE_APPROVAL_WEBHOOK_URL` | Notifying Make.com of approved requests | Sending is skipped, the status still changes |
+| `NEXT_PUBLIC_SITE_URL` | Website address in the sign-in link sent to customers | Uses the Vercel address, or `http://localhost:3000` locally |
 
-Không đưa file `.env` lên GitHub, và không thêm tiền tố `NEXT_PUBLIC_` cho các khoá bí mật: làm vậy sẽ để lộ khoá xuống trình duyệt.
+Never commit `.env` to GitHub, and never prefix secret keys with `NEXT_PUBLIC_`: that would expose them to the browser.
 
 ### Database
 
-Repo **chưa kèm file SQL để tạo bảng**. App cần một project Supabase đã có sẵn:
+The repo **does not include SQL files to create the tables yet**. The app needs a Supabase project that already has:
 
-- Các bảng `admin_users`, `conversations`, `messages`, `requests`, `student_profiles`, `student_documents`, `schools`, `scholarships`
-- View `conversation_summaries`
+- The tables `admin_users`, `conversations`, `messages`, `requests`, `student_profiles`, `student_documents`, `schools` and `scholarships`
+- The view `conversation_summaries`
 
-Cấu trúc các cột nằm trong [`lib/database.types.ts`](lib/database.types.ts). Các bảng chứa dữ liệu khách hàng phải bật Row Level Security. Riêng `student_profiles` và `student_documents` có policy cho người đăng nhập xem dòng của chính mình (`auth.uid()` = `id` / `profile_id`); các bảng còn lại không cấp quyền cho trình duyệt.
+The columns are listed in [`lib/database.types.ts`](lib/database.types.ts). Tables with customer data must have Row Level Security turned on. `student_profiles` and `student_documents` have a policy that lets signed-in users read their own rows (`auth.uid()` = `id` / `profile_id`); the other customer tables give the browser no access.
 
-### Đăng nhập Google
+The `requests` table stores Vietnamese codes (for example `cho_duyet` for "pending"). [`lib/db-codes.ts`](lib/db-codes.ts) translates between them and the English values used in the code.
 
-Trong Supabase, bật provider **Google** ở Authentication → Sign In / Providers, và thêm `http://localhost:3000/**` cùng `https://<địa-chỉ-website>/**` vào Authentication → URL Configuration → Redirect URLs.
+### Google sign-in
 
-### Tạo tài khoản quản trị
+In Supabase, turn on the **Google** provider under Authentication > Sign In / Providers, and add `http://localhost:3000/**` and `https://<your-website>/**` under Authentication > URL Configuration > Redirect URLs.
 
-Không có trang đăng ký. Với mỗi người trong đội:
+### Create an admin account
 
-1. Trong Supabase, vào Authentication → Users → **Add user** → **Create new user**, nhập email và mật khẩu, bật **Auto Confirm User**.
-2. Vào SQL Editor, chạy (thay email):
+There is no sign-up page. For each team member:
+
+1. In Supabase, go to Authentication > Users > **Add user** > **Create new user**, enter an email and password, and turn on **Auto Confirm User**.
+2. In the SQL Editor, run this with their email:
 
    ```sql
    insert into public.admin_users (user_id)
-   select id from auth.users where email = 'email-cua-ban@example.com';
+   select id from auth.users where email = 'your-email@example.com';
    ```
 
-Muốn thu quyền thì xoá dòng của người đó trong bảng `admin_users`.
+To revoke access, delete that person's row from `admin_users`.
 
-### Các lệnh khác
+### Other commands
 
-| Lệnh | Tác dụng |
+| Command | What it does |
 |---|---|
-| `npm run lint` | Kiểm tra lỗi code |
-| `npm run build` | Tạo bản chạy thật |
-| `npm run start` | Chạy bản vừa build |
+| `npm run lint` | Checks the code for problems |
+| `npm run build` | Creates a production build |
+| `npm run start` | Runs the production build |
 
-## Giới hạn hiện tại
+## Current limitations
 
-- **Webhook không tự gửi lại** nếu Make.com lỗi, chỉ ghi vào log.
+- **Document reading depends on Gemini being available.** If both configured models are overloaded, uploads fail and the student has to try again.
+- **Webhooks are not retried** if Make.com fails. The failure is only logged.
+- **Schools cannot be edited in the admin area yet**, and `/admin/profiles` shows sample data.
 
-## Lộ trình
+## Roadmap
 
-- [x] Tuần 1: Giao diện
-- [x] Tuần 2: Chatbot dùng Gemini
-- [x] Tuần 3: Lưu dữ liệu trên Supabase, form báo giá, trang quản trị
-- [ ] Tuần 4: Đọc giấy tờ và đối chiếu điểm chuẩn (còn `/admin/profiles` chưa nối dữ liệu thật)
-- [ ] Tuần 5: Tự động gửi email qua Make.com (app đã gửi webhook, đang hoàn thiện phần email)
-- [x] Tuần 6: Đăng nhập bằng Google, khoá `/portal`; đăng nhập bằng email và mật khẩu, khoá `/admin`
+- [x] Week 1: User interface
+- [x] Week 2: Gemini chatbot
+- [x] Week 3: Supabase database, quote form, admin area
+- [ ] Week 4: Document reading and school requirements check (`/admin/profiles` still needs real data)
+- [ ] Week 5: Automatic emails through Make.com (the app sends webhooks, the emails are in progress)
+- [x] Week 6: Google sign-in for `/portal`, email and password sign-in for `/admin`
 
-## Công nghệ
+## Built with
 
 - [Next.js 16](https://nextjs.org) (App Router), React 19, TypeScript, Tailwind CSS v4
-- [shadcn/ui](https://ui.shadcn.com) trên nền [Base UI](https://base-ui.com), khối giao diện từ [Tailark](https://tailark.com)
-- [Supabase](https://supabase.com) (database), [Gemini](https://ai.google.dev) (AI), [Make.com](https://www.make.com) (tự động hoá)
+- [shadcn/ui](https://ui.shadcn.com) on [Base UI](https://base-ui.com), with interface blocks from [Tailark](https://tailark.com)
+- [Supabase](https://supabase.com) (database and sign-in), [Gemini](https://ai.google.dev) (AI), [Make.com](https://www.make.com) (automation)

@@ -5,17 +5,17 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-// Hiển thị thời gian theo giờ Việt Nam, bất kể server chạy ở múi giờ nào (Vercel dùng UTC).
-const dateTimeFormat = new Intl.DateTimeFormat("vi-VN", {
+// Shows times in Vietnam time whatever the server's time zone (Vercel uses UTC).
+const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Ho_Chi_Minh",
   day: "2-digit",
-  month: "2-digit",
+  month: "short",
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
 })
 
-const timeFormat = new Intl.DateTimeFormat("vi-VN", {
+const timeFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Ho_Chi_Minh",
   hour: "2-digit",
   minute: "2-digit",

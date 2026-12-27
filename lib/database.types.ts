@@ -1,5 +1,5 @@
-// Sinh tự động từ schema Supabase (Supabase connector → generate_typescript_types).
-// Sinh lại file này mỗi khi thêm/sửa bảng.
+// Generated from the Supabase schema (Supabase connector > generate_typescript_types).
+// Regenerate this file whenever a table is added or changed.
 
 export type Json =
   | string

@@ -3,12 +3,12 @@ import { connection } from "next/server";
 import type { School } from "@/lib/mock-data";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
-// Đọc trường tham chiếu (bảng `schools`) cho trang /admin/schools.
-// Bảng này là dữ liệu công khai: RLS có policy cho phép anon/authenticated chỉ đọc (select),
-// không ai ngoài server (secret key) được thêm/sửa/xoá.
+// Reads reference schools (`schools` table) for /admin/schools and /portal.
+// This table is public data: an RLS policy lets anon/authenticated read it (select only),
+// and nobody but the server (secret key) can insert, update or delete.
 
 export async function listSchools(): Promise<School[]> {
-  // Dữ liệu theo từng request: không prerender lúc build, luôn đọc bản mới nhất.
+  // Per-request data: no prerendering at build time, always read the latest version.
   await connection();
   const { data, error } = await supabaseAdmin()
     .from("schools")
