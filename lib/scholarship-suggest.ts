@@ -4,7 +4,8 @@ import { formatScore } from "@/lib/documents";
 import { generateWithRetry } from "@/lib/gemini";
 import type { School } from "@/lib/mock-data";
 import { listScholarshipsBySchool, type Scholarship } from "@/lib/scholarship-store";
-import { supabaseAdmin as db } from "@/lib/supabase-admin";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { supabaseAuth } from "@/lib/supabase-auth";
 
 // Gợi ý học bổng bằng FUNCTION CALLING của Gemini.
 // Code không viết luật "học bổng nào hợp với ai". Gemini được đưa điểm của học viên, danh sách trường
@@ -163,7 +164,8 @@ export async function getScholarshipSuggestion(profileId: string, input: Scholar
     schools: input.passedSchools.map((s) => s.id).sort(),
   });
 
-  const { data: cached, error } = await db()
+  // Đọc bằng quyền người đăng nhập (RLS), ghi bằng secret key. Xem lib/student-store.ts.
+  const { data: cached, error } = await (await supabaseAuth())
     .from("student_profiles")
     .select("scholarship_key, scholarship_suggestion")
     .eq("id", profileId)
@@ -174,7 +176,7 @@ export async function getScholarshipSuggestion(profileId: string, input: Scholar
   }
 
   const suggestion = await runSuggestion(input);
-  const { error: saveError } = await db()
+  const { error: saveError } = await supabaseAdmin()
     .from("student_profiles")
     .update({
       scholarship_key: key,

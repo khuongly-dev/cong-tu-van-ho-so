@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { requireAdmin } from "@/lib/admin-auth";
 import { degreeLevels, formatVnd, servicePackages } from "@/lib/quote";
 import { listRequests } from "@/lib/request-store";
 import { formatDateTime } from "@/lib/utils";
@@ -26,6 +27,7 @@ function degreeLabel(value: string) {
 
 // Đọc trực tiếp từ Supabase trên server (lib/request-store.ts); trình duyệt chỉ nhận HTML đã render.
 export default async function AdminRequestsPage() {
+  await requireAdmin();
   const requests = await listRequests(LIMIT);
   const waiting = requests.filter((r) => r.status === "cho_duyet").length;
 

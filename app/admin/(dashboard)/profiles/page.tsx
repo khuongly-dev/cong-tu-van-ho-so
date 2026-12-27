@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { requireAdmin } from "@/lib/admin-auth";
 import { studentProfiles } from "@/lib/mock-data";
 
 const docLabels = [
@@ -17,7 +18,8 @@ const docLabels = [
   { key: "identity", label: "CMND/Hộ chiếu" },
 ] as const;
 
-export default function AdminProfilesPage() {
+export default async function AdminProfilesPage() {
+  await requireAdmin();
   return (
     <>
       <AdminPageHeader

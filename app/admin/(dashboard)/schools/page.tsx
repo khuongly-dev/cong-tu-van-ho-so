@@ -10,9 +10,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { requireAdmin } from "@/lib/admin-auth";
 import { listSchools } from "@/lib/school-store";
 
 export default async function AdminSchoolsPage() {
+  await requireAdmin();
   const schools = await listSchools();
 
   return (

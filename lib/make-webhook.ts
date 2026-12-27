@@ -24,7 +24,8 @@ export interface ApprovalWebhookPayload {
 
 /**
  * Link đăng nhập gửi cho khách khi yêu cầu được duyệt.
- * TẠM THỜI: trang /login chưa có (Tuần 6). Khi có, chỉ cần đổi giá trị trả về ở đây, Make.com giữ nguyên.
+ * Trỏ tới trang đăng nhập (app/login/page.tsx); trong Make.com, nút trong email dùng trường `login_link`.
+ * Duyệt từ máy cá nhân thì cần NEXT_PUBLIC_SITE_URL, nếu không khách sẽ nhận link localhost.
  */
 export function getLoginLink(): string {
   const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;

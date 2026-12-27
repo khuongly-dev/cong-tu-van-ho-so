@@ -2,13 +2,13 @@
 
 import { refresh } from "next/cache";
 import { after } from "next/server";
+import { isAdmin } from "@/lib/admin-auth";
 import { getLoginLink, sendApprovalWebhook } from "@/lib/make-webhook";
 import { isRequestStatus } from "@/lib/quote";
 import { updateRequestStatus } from "@/lib/request-store";
 
 // Server Action cho nút Duyệt / Từ chối ở /admin/requests (components/admin/request-actions.tsx).
-// ⚠️ Chưa có đăng nhập admin (Tuần 6): ai biết địa chỉ cũng gọi được hàm này bằng một POST trực tiếp.
-// Khi làm đăng nhập, phải kiểm tra quyền admin ở ĐẦU hàm này, không chỉ ẩn trang.
+// Ai cũng gọi được hàm này bằng một POST trực tiếp, nên phải kiểm tra quyền admin ở ĐẦU hàm, không chỉ ẩn trang.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -21,6 +21,9 @@ export async function setRequestStatus(
   }
 
   try {
+    if (!(await isAdmin())) {
+      return { ok: false, error: "Phiên đăng nhập đã hết hạn, bạn tải lại trang để đăng nhập lại nhé." };
+    }
     const update = await updateRequestStatus(id, status);
     if (update.result === "not_found") return { ok: false, error: "Không tìm thấy yêu cầu này." };
 
