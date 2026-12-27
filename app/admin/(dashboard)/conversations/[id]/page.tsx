@@ -4,12 +4,14 @@ import { ArrowLeft } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { requireAdmin } from "@/lib/admin-auth";
 import { getConversationDetail } from "@/lib/chat-store";
 import { cn, formatDateTime, formatTime } from "@/lib/utils";
 
 export default async function AdminConversationDetailPage(
   props: PageProps<"/admin/conversations/[id]">,
 ) {
+  await requireAdmin();
   const { id } = await props.params;
   const detail = await getConversationDetail(id);
   if (!detail) notFound();

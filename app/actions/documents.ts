@@ -3,14 +3,15 @@
 import { refresh } from "next/cache";
 import { extractDocument } from "@/lib/document-extract";
 import { docTypeMeta, isDocType, MAX_FILE_BYTES } from "@/lib/documents";
-import { getOrCreateProfileId, saveDocument } from "@/lib/student-store";
+import { ensureProfile, saveDocument } from "@/lib/student-store";
+import { getCurrentUser } from "@/lib/supabase-auth";
 
 // Server Action cho ô tải giấy tờ ở /portal (components/portal/document-upload.tsx).
 // Nhận 1 file, kiểm tra loại và dung lượng, gửi cho Gemini đọc, rồi lưu thông tin trích được
 // vào hồ sơ. Trình duyệt không bao giờ gọi Supabase hay Gemini trực tiếp.
 // Hợp lệ hay cần nộp lại được tính khi hiển thị (checkProfile trong lib/documents.ts),
 // nên ở đây chỉ báo lỗi khi KHÔNG xử lý được file (sai định dạng, quá lớn, Gemini lỗi...).
-// Ai cũng gọi được hàm này bằng một POST trực tiếp, nên mọi thứ đều được kiểm tra lại ở đây.
+// Ai cũng gọi được hàm này bằng một POST trực tiếp, nên đăng nhập và mọi dữ liệu đều được kiểm tra lại ở đây.
 
 export type UploadResult = { ok: true } | { ok: false; error: string };
 
@@ -25,6 +26,9 @@ function sniffMimeType(bytes: Uint8Array): string | null {
 }
 
 export async function uploadDocument(formData: FormData): Promise<UploadResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Phiên đăng nhập đã hết hạn, bạn tải lại trang để đăng nhập lại nhé." };
+
   const type = formData.get("docType");
   const file = formData.get("file");
   if (!isDocType(type) || !(file instanceof File)) {
@@ -63,8 +67,8 @@ export async function uploadDocument(formData: FormData): Promise<UploadResult> 
   }
 
   try {
-    const profileId = await getOrCreateProfileId();
-    await saveDocument(profileId, type, fileName, data);
+    await ensureProfile(user.id);
+    await saveDocument(user.id, type, fileName, data);
   } catch (error) {
     console.error("Supabase error:", error);
     return { ok: false, error: "Chưa lưu được giấy tờ, bạn thử lại nhé." };

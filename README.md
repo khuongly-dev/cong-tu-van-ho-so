@@ -16,6 +16,7 @@ DuHocVui giúp một trung tâm tư vấn du học nhận khách và xử lý h�
 
 ### Cổng hồ sơ (`/portal`)
 
+- **Đăng nhập bằng Google** ở `/login`, không cần mật khẩu. Mỗi tài khoản có một hồ sơ riêng, database (RLS) chỉ cho xem hồ sơ của chính mình.
 - **Nộp 3 giấy tờ**: bảng điểm (PDF), chứng chỉ IELTS (ảnh), CMND/hộ chiếu (ảnh), mỗi file tối đa 4 MB.
 - **Đọc giấy tờ tự động**: Gemini trích xuất thông tin. Hệ thống chỉ lưu thông tin đọc được, không lưu file gốc.
 - **Kiểm tra hợp lệ** bằng quy tắc trong code: thiếu giấy tờ, thông tin không đọc được, IELTS quá 2 năm, họ tên hoặc ngày sinh không khớp.
@@ -23,6 +24,8 @@ DuHocVui giúp một trung tâm tư vấn du học nhận khách và xử lý h�
 - **Gợi ý học bổng**: Gemini tra cứu bảng học bổng của các trường mà học viên đạt.
 
 ### Trang quản trị (`/admin`)
+
+Đăng nhập bằng email và mật khẩu ở `/admin/login`, chỉ dành cho tài khoản trong bảng `admin_users`.
 
 | Trang | Nội dung |
 |---|---|
@@ -64,6 +67,7 @@ App gửi dữ liệu tới webhook Make.com khi có yêu cầu báo giá mới 
 | Biến | Dùng để | Nếu để trống |
 |---|---|---|
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Đọc và lưu dữ liệu | Chat và form báo giá không hoạt động, `/portal` và phần lớn trang `/admin` báo lỗi |
+| `SUPABASE_PUBLISHABLE_KEY` | Đăng nhập bằng Google | `/login` và `/portal` báo lỗi |
 | `GEMINI_API_KEY` | Chatbot, đọc giấy tờ, gợi ý học bổng | Các tính năng này không hoạt động |
 | `MAKE_QUOTE_WEBHOOK_URL` | Báo cho Make.com khi có yêu cầu mới | Bỏ qua bước gửi, yêu cầu vẫn được lưu |
 | `MAKE_APPROVAL_WEBHOOK_URL` | Báo cho Make.com khi yêu cầu được duyệt | Bỏ qua bước gửi, trạng thái vẫn được đổi |
@@ -75,10 +79,28 @@ Không đưa file `.env` lên GitHub, và không thêm tiền tố `NEXT_PUBLIC_
 
 Repo **chưa kèm file SQL để tạo bảng**. App cần một project Supabase đã có sẵn:
 
-- Các bảng `conversations`, `messages`, `requests`, `student_profiles`, `student_documents`, `schools`, `scholarships`
+- Các bảng `admin_users`, `conversations`, `messages`, `requests`, `student_profiles`, `student_documents`, `schools`, `scholarships`
 - View `conversation_summaries`
 
-Cấu trúc các cột nằm trong [`lib/database.types.ts`](lib/database.types.ts). Các bảng chứa dữ liệu khách hàng phải bật Row Level Security và không cấp quyền cho trình duyệt; app chỉ truy cập chúng từ server.
+Cấu trúc các cột nằm trong [`lib/database.types.ts`](lib/database.types.ts). Các bảng chứa dữ liệu khách hàng phải bật Row Level Security. Riêng `student_profiles` và `student_documents` có policy cho người đăng nhập xem dòng của chính mình (`auth.uid()` = `id` / `profile_id`); các bảng còn lại không cấp quyền cho trình duyệt.
+
+### Đăng nhập Google
+
+Trong Supabase, bật provider **Google** ở Authentication → Sign In / Providers, và thêm `http://localhost:3000/**` cùng `https://<địa-chỉ-website>/**` vào Authentication → URL Configuration → Redirect URLs.
+
+### Tạo tài khoản quản trị
+
+Không có trang đăng ký. Với mỗi người trong đội:
+
+1. Trong Supabase, vào Authentication → Users → **Add user** → **Create new user**, nhập email và mật khẩu, bật **Auto Confirm User**.
+2. Vào SQL Editor, chạy (thay email):
+
+   ```sql
+   insert into public.admin_users (user_id)
+   select id from auth.users where email = 'email-cua-ban@example.com';
+   ```
+
+Muốn thu quyền thì xoá dòng của người đó trong bảng `admin_users`.
 
 ### Các lệnh khác
 
@@ -90,9 +112,6 @@ Cấu trúc các cột nằm trong [`lib/database.types.ts`](lib/database.types.
 
 ## Giới hạn hiện tại
 
-- **Chưa có đăng nhập.** Ai biết đường dẫn `/admin` đều xem được thông tin khách và bấm Duyệt. Không nên nhập dữ liệu của khách thật.
-- **Trang `/login` chưa có**, nên link đăng nhập gửi cho khách hiện chỉ là link mẫu.
-- **Hồ sơ ở `/portal` gắn với cookie của trình duyệt.** Đổi máy hoặc xoá cookie là không mở lại được.
 - **Webhook không tự gửi lại** nếu Make.com lỗi, chỉ ghi vào log.
 
 ## Lộ trình
@@ -102,7 +121,7 @@ Cấu trúc các cột nằm trong [`lib/database.types.ts`](lib/database.types.
 - [x] Tuần 3: Lưu dữ liệu trên Supabase, form báo giá, trang quản trị
 - [ ] Tuần 4: Đọc giấy tờ và đối chiếu điểm chuẩn (còn `/admin/profiles` chưa nối dữ liệu thật)
 - [ ] Tuần 5: Tự động gửi email qua Make.com (app đã gửi webhook, đang hoàn thiện phần email)
-- [ ] Tuần 6: Đăng nhập bằng magic link, khoá `/portal` và `/admin`
+- [x] Tuần 6: Đăng nhập bằng Google, khoá `/portal`; đăng nhập bằng email và mật khẩu, khoá `/admin`
 
 ## Công nghệ
 

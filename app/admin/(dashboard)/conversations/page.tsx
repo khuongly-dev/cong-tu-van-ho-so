@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { requireAdmin } from "@/lib/admin-auth";
 import { listConversations } from "@/lib/chat-store";
 import { formatDateTime } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ const LIMIT = 100;
 
 // Đọc trực tiếp từ Supabase trên server (lib/chat-store.ts); trình duyệt chỉ nhận HTML đã render.
 export default async function AdminConversationsPage() {
+  await requireAdmin();
   const conversations = await listConversations(LIMIT);
 
   return (

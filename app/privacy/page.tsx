@@ -27,7 +27,7 @@ export default function PrivacyPage() {
                 <strong>Tài khoản Google:</strong> email và tên của bạn, khi bạn đăng nhập bằng Google.
               </li>
               <li>
-                <strong>Thông tin bạn điền ở form báo giá:</strong> email, số điện thoại, quốc gia, bậc học và gói dịch
+                <strong>Thông tin bạn điền ở form báo giá:</strong> họ tên, email, số điện thoại, quốc gia, bậc học và gói dịch
                 vụ bạn chọn.
               </li>
               <li>
@@ -53,10 +53,11 @@ export default function PrivacyPage() {
             <p className="mt-3">
               Dữ liệu được lưu trên <strong>Supabase</strong>, dịch vụ cơ sở dữ liệu đám mây. Giấy tờ bạn tải lên, điểm số
               và câu hỏi cho chatbot được gửi tới <strong>Google Gemini</strong> để đọc nội dung, gợi ý học bổng và trả
-              lời bạn.
+              lời bạn. Khi bạn gửi yêu cầu báo giá hoặc yêu cầu được duyệt, họ tên, email và thông tin báo giá được gửi qua{" "}
+              <strong>Make.com</strong> để gửi email cho bạn.
             </p>
             <p className="mt-3">
-              Website dùng cookie để nhận ra hồ sơ và cuộc trò chuyện của bạn khi bạn quay lại.
+              Website dùng cookie để giữ bạn đăng nhập và nhận ra cuộc trò chuyện của bạn khi bạn quay lại.
             </p>
           </section>
 

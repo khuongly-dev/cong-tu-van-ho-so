@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
+import { signOut } from "@/app/actions/auth";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { DocumentUpload } from "@/components/portal/document-upload";
@@ -11,20 +13,24 @@ import {
   ScholarshipSuggestionsPlaceholder,
 } from "@/components/portal/scholarship-suggestions";
 import { SchoolMatch } from "@/components/portal/school-match";
-import { checkProfile, docTypes, type DocumentSet } from "@/lib/documents";
+import { checkProfile, docTypes } from "@/lib/documents";
 import { matchSchools } from "@/lib/school-match";
 import { listSchools } from "@/lib/school-store";
-import { getDocuments, readProfileId } from "@/lib/student-store";
+import { getDocuments } from "@/lib/student-store";
+import { getCurrentUser } from "@/lib/supabase-auth";
 
 // Gemini đọc 1 file mất khoảng 10-30 giây, gợi ý học bổng khoảng 10-20 giây, cộng thời gian thử lại khi quá tải.
 // Giới hạn này áp dụng cho cả trang và Server Action upload chạy trên trang này.
 export const maxDuration = 120;
 
 export default async function PortalPage() {
-  // Hồ sơ gắn với cookie của trình duyệt (chưa có đăng nhập, xem lib/student-store.ts).
-  const profileId = await readProfileId();
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  // Mã hồ sơ là id của tài khoản đăng nhập (xem lib/student-store.ts).
+  const profileId = user.id;
   const [docs, schools] = await Promise.all([
-    profileId ? getDocuments(profileId) : Promise.resolve<DocumentSet>({}),
+    getDocuments(profileId),
     listSchools(),
   ]);
   const check = checkProfile(docs);
@@ -38,7 +44,7 @@ export default async function PortalPage() {
   const passedSchools = matches?.filter((m) => m.passed).map((m) => m.school) ?? [];
   const bands = docs.ielts?.data;
   const scholarshipInput =
-    profileId && matches && passedSchools.length > 0 && gpa != null && ielts != null && bands
+    matches && passedSchools.length > 0 && gpa != null && ielts != null && bands
       ? {
           gpa,
           ielts: {
@@ -55,6 +61,7 @@ export default async function PortalPage() {
   const name =
     (check.docs.identity.status === "hop_le" && docs.identity?.data.fullName) ||
     docs.transcript?.data.fullName ||
+    user.name ||
     "bạn";
 
   return (
@@ -65,11 +72,14 @@ export default async function PortalPage() {
           <div>
             <p className="text-sm text-muted-foreground">Xin chào,</p>
             <h1 className="text-2xl font-medium tracking-tight">{name}</h1>
+            {user.email && <p className="mt-1 text-sm text-muted-foreground">{user.email}</p>}
           </div>
-          <Button variant="outline">
-            <LogOut className="size-4" />
-            Đăng xuất
-          </Button>
+          <form action={signOut}>
+            <Button type="submit" variant="outline">
+              <LogOut className="size-4" />
+              Đăng xuất
+            </Button>
+          </form>
         </div>
 
         <section className="mt-10">
@@ -93,7 +103,7 @@ export default async function PortalPage() {
             matches={matches}
             note="Kết quả đối chiếu sẽ hiện ngay khi hồ sơ đủ 3 giấy tờ và tất cả đều hợp lệ."
           />
-          {scholarshipInput && profileId ? (
+          {scholarshipInput ? (
             <Suspense fallback={<ScholarshipSuggestionsLoading />}>
               <ScholarshipSuggestions profileId={profileId} input={scholarshipInput} />
             </Suspense>
